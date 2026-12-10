@@ -102,6 +102,8 @@ def _recherche_web(requete):
     _WEB_CACHE[q] = texte[:MAX_CAR_RESULTAT]
     return _WEB_CACHE[q]
 
+from browser_agent import executer_navigateur
+
 FETCH_ED = {
     "ed_devoirs": "fetch_homework",
     "ed_notes": "fetch_grades",
@@ -338,6 +340,8 @@ def executer_outil(nom, argument="", ecoledirecte=None):
             return _calcul(argument)
         if nom == "web":
             return _recherche_web(argument)
+        if nom == "navigateur":
+            return executer_navigateur(argument)
         if nom in FETCH_ED:
             return _ecole(nom, argument, ecoledirecte)
     except Exception:  # noqa: BLE001
@@ -356,6 +360,10 @@ def regle_agent():
         "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact, chiffres et + - * / ( ) seulement) ;\n"
         "   <outil:web: requête> (recherche web : info récente, datée, ou dont tu n'es pas sûr — redise ensuite ce que tu as trouvé) ;\n"
         "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps des prochains jours).\n"
+        "   <outil:navigateur:go URL> ; <outil:navigateur:click SELECTEUR> ; <outil:navigateur:fill SELECTEUR | TEXTE> ;\n"
+        "   <outil:navigateur:press [SELECTEUR |] TOUCHE> ; <outil:navigateur:wait 500> ; <outil:navigateur:snapshot>.\n"
+        "   Le navigateur est limité aux domaines explicitement autorisés, respecte robots.txt et refuse\n"
+        "   les mots de passe, paiements et actions destructrices. Ne cherche jamais à contourner ces règles.\n"
         "3. Quand tu reçois « RÉSULTATS DE TES OUTILS », redise en une phrase ce que tu as trouvé, "
         "puis réponds à l'élève en t'appuyant sur ces résultats : ils font autorité, ne les invente pas.\n"
         "Si l'élève n'a pas besoin d'un outil, réponds normalement. N'écris jamais une balise dans ta "

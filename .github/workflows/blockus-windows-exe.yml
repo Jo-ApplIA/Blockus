@@ -9,6 +9,29 @@ on:
     paths:
       - local/blockus_windows.py
       - training/serve_local.py
+      - training/agent.py
+      - training/browser_agent.py
+      - training/test_browser_agent.py
+      - requirements.txt
+      - Dockerfile
+      - training/garde_securite.py
+      - training/fiches.py
+      - data/fiches.json
+      - web/**
+      - prompts/**
+      - config/**
+      - training/browser_agent.py
+      - bench/**
+      - .github/workflows/blockus-windows-exe.yml
+  pull_request:
+    paths:
+      - local/blockus_windows.py
+      - training/serve_local.py
+      - Dockerfile
+      - requirements.txt
+      - training/test_browser_agent.py
+      - training/browser_agent.py
+      - training/agent.py
       - training/garde_securite.py
       - training/fiches.py
       - data/fiches.json
@@ -16,17 +39,6 @@ on:
       - prompts/**
       - config/**
       - bench/**
-      - .github/workflows/blockus-windows-exe.yml
-  pull_request:
-    paths:
-      - local/blockus_windows.py
-      - training/serve_local.py
-      - training/garde_securite.py
-      - training/fiches.py
-      - data/fiches.json
-      - web/**
-      - prompts/**
-      - config/**
       - .github/workflows/blockus-windows-exe.yml
   workflow_dispatch:
 
@@ -48,7 +60,7 @@ jobs:
         run: |
           python -m compileall -q training local
           python -m pip install --disable-pip-version-check pytest
-          pytest -q training/test_agent.py bench/test_battle.py
+          pytest -q training/test_agent.py training/test_browser_agent.py bench/test_battle.py
 
       - name: Installer llama-cpp-python (CPU AVX2, portable) et PyInstaller
         env:
