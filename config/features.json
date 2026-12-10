@@ -161,6 +161,31 @@
         "Dockerfile"
       ],
       "note": "Navigateur Playwright optionnel : navigation/clic/remplissage de champs non sensibles/touches. Domaines explicitement autorisés, robots.txt respecté, mots de passe/paiements/actions destructrices refusés. BLOCKUS_BROWSER=0 par défaut."
+    },
+    "codeAcademy": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "data/coding_curriculum.json",
+        "training/code_coach.py",
+        "training/test_code_coach.py",
+        "training/agent.py"
+      ],
+      "languages": [
+        "python",
+        "html",
+        "css",
+        "javascript",
+        "json",
+        "sql",
+        "bash",
+        "java",
+        "c",
+        "cpp"
+      ],
+      "note": "Parcours progressif multi-langages. Analyse statique uniquement : aucun code utilisateur n'est exécuté dans le serveur Blockus."
     }
   }
 }
