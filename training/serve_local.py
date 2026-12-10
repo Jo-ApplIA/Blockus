@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.3 « agentique » + assistant IA + web.
+# serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.4 « agentique » + assistant IA + web.
 #
 # Nouveautés v2 (2026-11-13) :
 #   - API compatible Anthropic : POST /v1/messages (JSON ou stream SSE) — l'appli
@@ -77,7 +77,6 @@ import fiches  # noqa: E402  (fiches de cours : data/fiches.json)
 FICHES_ON = os.getenv("BLOCKUS_FICHES", "1") != "0"
 GARDE_OFF = os.getenv("BLOCKUS_GARDE", "1") == "0"
 AGENT_ON = os.getenv("BLOCKUS_AGENT", "1") != "0"
-AGENT_TURNS = max(0, int(os.getenv("BLOCKUS_AGENT_TURNS", "2") or 0))
 INFER = json.loads((ROOT / "config" / "inference.json").read_text(encoding="utf-8"))
 # Prompt par défaut : selon la persona (BLOCKUS_PERSONA) :
 #   collegihein (défaut) → prompts/system.collegihein.md (ton « pote », identité forte)
@@ -104,6 +103,36 @@ MODEL_PATH = os.getenv("BLOCKUS_GGUF_PATH", "").strip()
 if MODEL_PATH:
     MODEL_FILE = os.path.basename(MODEL_PATH)
 AUTH_TOKEN = os.getenv("BLOCKUS_AUTH_TOKEN", "").strip()
+
+
+def _env_int(name, default, minimum=None, maximum=None):
+    """Lit un entier d'environnement sans pouvoir faire planter le serveur au démarrage."""
+    try:
+        value = int(os.getenv(name, str(default)) or default)
+    except (TypeError, ValueError):
+        value = default
+    if minimum is not None:
+        value = max(minimum, value)
+    if maximum is not None:
+        value = min(maximum, value)
+    return value
+
+
+def _env_float(name, default, minimum=None, maximum=None):
+    try:
+        value = float(os.getenv(name, str(default)) or default)
+    except (TypeError, ValueError):
+        value = default
+    if minimum is not None:
+        value = max(minimum, value)
+    if maximum is not None:
+        value = min(maximum, value)
+    return value
+
+
+MAX_BODY_BYTES = _env_int("BLOCKUS_MAX_BODY_BYTES", 512 * 1024, 1024, 4 * 1024 * 1024)
+MAX_OUTPUT_TOKENS = _env_int("BLOCKUS_MAX_OUTPUT_TOKENS", 1024, 16, 4096)
+
 def _cgroup_cpus():
     """Vrai quota CPU du conteneur (cgroups v2/v1) - os.cpu_count() voit
     la machine hote, pas la limite du conteneur (sur-threading = lenteur)."""
@@ -125,7 +154,10 @@ def _cgroup_cpus():
         pass
     return 0
 
-N_THREADS = int(os.getenv("BLOCKUS_THREADS", "0") or 0) or _cgroup_cpus() or (os.cpu_count() or 4)
+N_THREADS = _env_int("BLOCKUS_THREADS", 0, 0, 256) or _cgroup_cpus() or (os.cpu_count() or 4)
+N_CTX = _env_int("BLOCKUS_N_CTX", INFER["context"]["n_ctx"], 512, 32768)
+N_BATCH = _env_int("BLOCKUS_N_BATCH", INFER.get("performance", {}).get("n_batch", 512), 1, 4096)
+AGENT_TURNS = _env_int("BLOCKUS_AGENT_TURNS", 2, 0, 8)
 
 MEMORY_RULE = (
     "\n\n─── Mémoire (outil save_memory) ───\n"
@@ -160,19 +192,19 @@ def _load_model():
         loader = Llama if MODEL_PATH else Llama.from_pretrained
         llm = loader(
             **source,
-            n_ctx=int(os.getenv("BLOCKUS_N_CTX", "0") or 0) or INFER["context"]["n_ctx"],
+            n_ctx=N_CTX,
             n_threads=N_THREADS,
-            n_threads_batch=N_THREADS,  # v2.1 : le prefill aussi a plein regime
-            n_batch=int(os.getenv("BLOCKUS_N_BATCH", str(perf.get("n_batch", 512)))),
+            n_threads_batch=N_THREADS,
+            n_batch=N_BATCH,
             flash_attn=bool(perf.get("flash_attention", True)),
             n_gpu_layers=int(perf.get("n_gpu_layers", 0)),
             verbose=False,
         )
         print(f"Modèle chargé en {time.time() - t0:.1f}s — Blockus prêt.", flush=True)
-        # Cache de prompts : le préfixe commun (système + historique) n'est
-        # plus recalculé à chaque tour — gros gain de vitesse en conversation.
-        # Échauffement : on fait lire une fois le prompt système au modèle, pour que le
-        # 1er élève n'attende pas ~30 s (le début commun est ensuite réutilisé).
+        # Échauffement : on fait lire une fois le prompt système au modèle pour amortir
+        # le premier appel. Le serveur ne prétend pas disposer d'un cache KV persistant
+        # ici : llama.cpp peut gérer son état interne, mais nous ne sauvegardons pas de
+        # cache de prompts côté Python afin d'éviter l'explosion mémoire observée en 2026.
         try:
             t1 = time.time()
             llm.create_chat_completion(
@@ -223,6 +255,37 @@ def _text_of(content):
     return "\n".join(p for p in parts if p).strip()
 
 
+MAX_MESSAGE_CHARS = 10000
+MAX_CONTEXT_CHARS = max(6000, min(16000, N_CTX * 3))
+
+
+def _couper_texte(texte, limite):
+    texte = str(texte or "")
+    if len(texte) <= limite:
+        return texte
+    garde = max(128, (limite - 28) // 2)
+    return texte[:garde] + "\n…[contenu tronqué]…\n" + texte[-garde:]
+
+
+def _limiter_contexte(msgs):
+    """Garde le système et les messages les plus récents pour rester sous le contexte."""
+    if not msgs:
+        return msgs
+    system = dict(msgs[0])
+    budget = max(0, MAX_CONTEXT_CHARS - len(system.get("content", "")))
+    retenus = []
+    for message in reversed(msgs[1:]):
+        contenu = _couper_texte(message.get("content", ""), MAX_MESSAGE_CHARS)
+        if len(contenu) <= budget:
+            retenus.append({"role": message["role"], "content": contenu})
+            budget -= len(contenu)
+            continue
+        if budget >= 256:
+            retenus.append({"role": message["role"], "content": _couper_texte(contenu, budget)})
+        break
+    return [system] + list(reversed(retenus))
+
+
 def _system_text(body):
     s = body.get("system")
     app = _text_of(s).strip() if s is not None else ""
@@ -249,7 +312,7 @@ def _build_messages(body):
         txt = _text_of(m.get("content"))
         if txt:
             msgs.append({"role": role, "content": txt})
-    return _garde(msgs)
+    return _garde(_limiter_contexte(msgs))
 
 
 # Certains formats de chat de llama-cpp-python JETTENT le rôle « system » sans
@@ -314,12 +377,28 @@ def _garde(msgs):
 
 def _sampling(body):
     s = INFER["sampling"]
+    try:
+        temperature = float(body.get("temperature", s["temperature"]))
+    except (TypeError, ValueError):
+        temperature = s["temperature"]
+    try:
+        top_p = float(body.get("top_p", s["top_p"]))
+    except (TypeError, ValueError):
+        top_p = s["top_p"]
+    try:
+        top_k = int(body.get("top_k", s["top_k"]))
+    except (TypeError, ValueError):
+        top_k = s["top_k"]
+    try:
+        max_tokens = int(body.get("max_tokens") or s["max_tokens"])
+    except (TypeError, ValueError):
+        max_tokens = s["max_tokens"]
     return dict(
-        temperature=body.get("temperature", s["temperature"]),
-        top_p=body.get("top_p", s["top_p"]),
-        top_k=body.get("top_k", s["top_k"]),
+        temperature=max(0.0, min(2.0, temperature)),
+        top_p=max(0.05, min(1.0, top_p)),
+        top_k=max(0, min(200, top_k)),
         repeat_penalty=s.get("repeat_penalty", 1.1),
-        max_tokens=int(body.get("max_tokens") or s["max_tokens"]),
+        max_tokens=max(16, min(MAX_OUTPUT_TOKENS, max_tokens)),
     )
 
 
@@ -505,7 +584,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             ok = _ready.is_set() and llm is not None
-            _json_response(self, 200, {
+                _json_response(self, 200, {
                 "status": "error" if _load_error else ("ok" if ok else "loading"),
                 "model_loaded": ok,
                 "model": MODEL_FILE,
@@ -534,11 +613,21 @@ class H(BaseHTTPRequestHandler):
         if not self._auth_ok():
             _json_response(self, 401, {"error": "Jeton Blockus invalide (x-api-key)."})
             return
-        n = int(self.headers.get("Content-Length", 0) or 0)
+        try:
+            n = int(self.headers.get("Content-Length", 0) or 0)
+        except (TypeError, ValueError):
+            _json_response(self, 400, {"error": "Content-Length invalide."})
+            return
+        if n < 0 or n > MAX_BODY_BYTES:
+            _json_response(self, 413, {"error": f"Requête trop volumineuse (limite {MAX_BODY_BYTES} octets)."})
+            return
         try:
             body = json.loads(self.rfile.read(n) or b"{}")
         except Exception:
             _json_response(self, 400, {"error": "JSON invalide."})
+            return
+        if not isinstance(body, dict):
+            _json_response(self, 400, {"error": "Le corps JSON doit être un objet."})
             return
         if self.path == "/v1/messages":
             _handle_v1_messages(self, body)
@@ -551,7 +640,12 @@ class H(BaseHTTPRequestHandler):
         pass
 
 
+class BlockusHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", "8080"))
-    print(f"Blockus v2.3 (local, sans clé API, agentique, persona + web) prêt sur http://0.0.0.0:{port} — /v1/messages, /api/chat, /health", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
+    port = _env_int("PORT", 8080, 1, 65535)
+    print(f"Blockus v2.4 (local, sans clé API, agentique, persona + web) prêt sur http://0.0.0.0:{port} — /v1/messages, /api/chat, /health", flush=True)
+    BlockusHTTPServer(("0.0.0.0", port), H).serve_forever()
