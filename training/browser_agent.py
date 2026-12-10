@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from urllib import robotparser
 
 UA = "BlockusBrowser/1.0 (+https://appl-ia.fr)"
+ROBOTS_CACHE_TTL = 300
+_ROBOTS_CACHE = {}
 MAX_TEXT = 6000
 MAX_FILL = 4000
 SENSITIVE = ("password","passwd","pwd","mot de passe","motdepasse","secret","token",
@@ -43,6 +45,11 @@ class BrowserPolicy:
 def robots_allowed(url):
     p=urllib.parse.urlparse(url)
     if not p.hostname: return False
+    key=(p.scheme.lower(), p.netloc.lower())
+    cached=_ROBOTS_CACHE.get(key)
+    if cached and (time.monotonic()-cached[0]) < ROBOTS_CACHE_TTL:
+        rp=cached[1]
+        return rp.can_fetch(UA,url)
     robots=urllib.parse.urlunparse((p.scheme,p.netloc,"/robots.txt","","",""))
     req=urllib.request.Request(robots,headers={"User-Agent":UA})
     try:
@@ -55,6 +62,7 @@ def robots_allowed(url):
         return False
     rp=robotparser.RobotFileParser()
     rp.parse(raw.splitlines())
+    _ROBOTS_CACHE[key]=(time.monotonic(),rp)
     return rp.can_fetch(UA,url)
 
 def assert_field_safe(page,selector):
