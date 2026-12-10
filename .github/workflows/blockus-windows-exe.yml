@@ -10,6 +10,9 @@ on:
       - local/blockus_windows.py
       - training/serve_local.py
       - training/agent.py
+      - training/test_code_coach.py
+      - training/code_coach.py
+      - data/coding_curriculum.json
       - training/browser_agent.py
       - training/test_browser_agent.py
       - requirements.txt
@@ -60,7 +63,7 @@ jobs:
         run: |
           python -m compileall -q training local
           python -m pip install --disable-pip-version-check pytest
-          pytest -q training/test_agent.py training/test_browser_agent.py bench/test_battle.py
+          pytest -q training/test_agent.py training/test_browser_agent.py training/test_code_coach.py bench/test_battle.py
 
       - name: Installer llama-cpp-python (CPU AVX2, portable) et PyInstaller
         env:
