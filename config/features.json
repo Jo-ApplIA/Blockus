@@ -147,6 +147,20 @@
         "bench/test_battle.py"
       ],
       "note": "Battle Arena locale : prompts identiques, critères transparents, classement score puis latence. Aucun fournisseur externe appelé automatiquement."
+    },
+    "browserAgent": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/browser_agent.py",
+        "training/test_browser_agent.py",
+        "training/agent.py",
+        "requirements.txt",
+        "Dockerfile"
+      ],
+      "note": "Navigateur Playwright optionnel : navigation/clic/remplissage de champs non sensibles/touches. Domaines explicitement autorisés, robots.txt respecté, mots de passe/paiements/actions destructrices refusés. BLOCKUS_BROWSER=0 par défaut."
     }
   }
 }
