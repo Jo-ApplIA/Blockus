@@ -1,0 +1,15 @@
+{
+  "service": "blockus",
+  "site": "blockus.appl-ia.fr",
+  "updated": "2026-11-12",
+  "resources": {
+    "ramGB": 20,
+    "note": "20 Go de RAM pour l'instant. Aucune capacité en plus."
+  },
+  "capabilities": {
+    "chat": true,
+    "imageGeneration": false,
+    "interactiveExercises": false,
+    "longTermMemory": false
+  }
+}

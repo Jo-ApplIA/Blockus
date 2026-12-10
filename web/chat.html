@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collégi'hein — Blockus</title>
+<style>
+  :root {
+    --fond: #f4f7f7; --carte: #ffffff; --texte: #12201f; --doux: #5b6b6a;
+    --accent: #0f9b8e; --accent-fort: #0b7f74; --bulle-eleve: #0f9b8e; --texte-eleve: #ffffff;
+    --bulle-ia: #ffffff; --bord: #dfe7e6; --erreur: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fond: #0f1716; --carte: #172221; --texte: #e6efee; --doux: #93a5a3;
+      --accent: #2cc4b4; --accent-fort: #4fd6c8; --bulle-eleve: #13867b; --texte-eleve: #ffffff;
+      --bulle-ia: #1c2928; --bord: #2a3a38; --erreur: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--fond); color: var(--texte);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    background: var(--carte); border-bottom: 1px solid var(--bord);
+  }
+  .logo {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--accent);
+    color: #fff; display: grid; place-items: center; font-weight: 700; flex: none;
+  }
+  header h1 { font-size: 17px; margin: 0; line-height: 1.2; }
+  header p { margin: 0; font-size: 13px; color: var(--doux); }
+  #etat { margin-left: auto; font-size: 13px; color: var(--doux); white-space: nowrap; }
+  #etat::before { content: "●"; margin-right: 6px; color: #c9a227; }
+  #etat.ok::before { color: #22a06b; }
+  #etat.ko::before { color: var(--erreur); }
+  main { flex: 1; overflow-y: auto; padding: 16px; }
+  .fil { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 16px; white-space: pre-wrap; word-wrap: break-word; }
+  .eleve { align-self: flex-end; background: var(--bulle-eleve); color: var(--texte-eleve); border-bottom-right-radius: 4px; }
+  .ia { align-self: flex-start; background: var(--bulle-ia); border: 1px solid var(--bord); border-bottom-left-radius: 4px; }
+  .ia .meta { display: block; margin-top: 6px; font-size: 12px; color: var(--doux); }
+  .erreur { align-self: center; color: var(--erreur); font-size: 14px; text-align: center; }
+  .accueil { text-align: center; color: var(--doux); margin: 8vh auto 0; max-width: 460px; }
+  .accueil h2 { color: var(--texte); font-size: 22px; margin: 0 0 6px; }
+  .idees { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+  .idees button {
+    border: 1px solid var(--bord); background: var(--carte); color: var(--texte);
+    border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .idees button:hover { border-color: var(--accent); }
+  form {
+    display: flex; gap: 8px; padding: 12px 16px; background: var(--carte);
+    border-top: 1px solid var(--bord);
+  }
+  .barre { max-width: 760px; margin: 0 auto; width: 100%; display: flex; gap: 8px; }
+  textarea {
+    flex: 1; resize: none; min-height: 44px; max-height: 160px; padding: 10px 14px;
+    border: 1px solid var(--bord); border-radius: 12px; background: var(--fond); color: var(--texte);
+    font: inherit;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button.envoyer {
+    flex: none; min-width: 44px; padding: 0 16px; border: 0; border-radius: 12px;
+    background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button.envoyer:disabled { opacity: .5; cursor: default; }
+  .lien { background: none; border: 0; color: var(--doux); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; padding: 0; }
+  dialog { border: 1px solid var(--bord); border-radius: 14px; background: var(--carte); color: var(--texte); max-width: 420px; width: calc(100% - 32px); }
+  dialog input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--bord); background: var(--fond); color: var(--texte); font: inherit; }
+  dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; margin: 14px 0 0; }
+  @media (max-width: 520px) { #etat span { display: none; } .msg { max-width: 92%; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">C</div>
+  <div>
+    <h1>Collégi'hein</h1>
+    <p>propulsé par Blockus · 100 % local <button class="lien" id="btn-cle" type="button">clé</button> · <button class="lien" id="btn-vider" type="button">nouvelle discussion</button></p>
+  </div>
+  <div id="etat"><span>connexion…</span></div>
+</header>
+
+<main id="zone">
+  <div class="fil" id="fil">
+    <div class="accueil" id="accueil">
+      <h2>Salut ! 👋</h2>
+      <div>Pose-moi une question de cours, ou montre-moi un exo : je t'aide à le faire, sans te donner la réponse toute faite.</div>
+      <div class="idees">
+        <button type="button">slt t ki ?</button>
+        <button type="button">c koi la photosynthèse</button>
+        <button type="button">aide moi : 2x + 6 = 14</button>
+        <button type="button">c'est quoi un capteur sur le mBot ?</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<form id="form">
+  <div class="barre">
+    <textarea id="saisie" rows="1" placeholder="Écris ton message…" aria-label="Ton message"></textarea>
+    <button class="envoyer" id="envoyer" type="submit" aria-label="Envoyer">➤</button>
+  </div>
+</form>
+
+<dialog id="dlg-cle">
+  <form method="dialog">
+    <h3 style="margin-top:0">Clé Blockus</h3>
+    <p style="font-size:14px;color:var(--doux)">C'est la valeur <b>cle_api</b> de <code>blockus-serveur.ini</code> (ou BLOCKUS_AUTH_TOKEN). Elle reste dans ce navigateur.</p>
+    <input id="champ-cle" type="password" autocomplete="off" placeholder="blk_…">
+    <menu><button value="annuler" class="lien">Annuler</button><button value="ok" class="envoyer" style="height:40px">Enregistrer</button></menu>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const fil = $("fil"), zone = $("zone"), saisie = $("saisie"), btn = $("envoyer"), etat = $("etat");
+  const lire = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  let cle = lire("blockus_cle") || "";
+  let historique = [];
+  let occupe = false;
+
+  async function sante() {
+    try {
+      const r = await fetch("/health", { cache: "no-store" });
+      const d = await r.json();
+      if (d.status === "ok") { etat.className = "ok"; etat.firstElementChild.textContent = "Blockus prêt"; }
+      else if (d.status === "loading") { etat.className = ""; etat.firstElementChild.textContent = "chargement…"; setTimeout(sante, 3000); }
+      else { etat.className = "ko"; etat.firstElementChild.textContent = "erreur modèle"; }
+    } catch (e) { etat.className = "ko"; etat.firstElementChild.textContent = "hors ligne"; setTimeout(sante, 5000); }
+  }
+
+  // Les modèles écrivent parfois les maths en LaTeX : on retire les délimiteurs
+  // \( \) \[ \] et quelques commandes simples pour que ce soit lisible.
+  function propre(t) {
+    return t.replace(/\\\[|\\\]/g, "").replace(/\\\(|\\\)/g, "")
+      .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "$1/$2").replace(/\\times/g, "×")
+      .replace(/\\div/g, "÷").replace(/\\cdot/g, "·").replace(/\\quad/g, " ");
+  }
+
+  function bulle(classe, texte) {
+    const acc = $("accueil"); if (acc) acc.remove();
+    const d = document.createElement("div");
+    d.className = "msg " + classe;
+    d.textContent = texte;
+    fil.appendChild(d);
+    zone.scrollTop = zone.scrollHeight;
+    return d;
+  }
+
+  function demanderCle() {
+    $("champ-cle").value = cle;
+    $("dlg-cle").showModal();
+  }
+  $("dlg-cle").addEventListener("close", () => {
+    if ($("dlg-cle").returnValue === "ok") { cle = $("champ-cle").value.trim(); ecrire("blockus_cle", cle); }
+  });
+  $("btn-cle").onclick = demanderCle;
+  $("btn-vider").onclick = () => { historique = []; fil.innerHTML = ""; saisie.focus(); };
+
+  async function envoyer(texte) {
+    if (occupe || !texte.trim()) return;
+    if (!cle) { demanderCle(); return; }
+    occupe = true; btn.disabled = true;
+    bulle("eleve", texte);
+    historique.push({ role: "user", content: texte });
+    const rep = bulle("ia", "…");
+    const t0 = performance.now();
+    let txt = "", premier = null;
+    try {
+      const r = await fetch("/v1/messages", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-api-key": cle },
+        body: JSON.stringify({ model: "blockus-local", max_tokens: 600, stream: true, messages: historique }),
+      });
+      if (r.status === 401) throw new Error("Clé refusée : clique sur « clé » en haut pour la corriger.");
+      if (!r.ok || !r.body) throw new Error("Le serveur a répondu " + r.status + ".");
+      const lecteur = r.body.getReader(), dec = new TextDecoder();
+      let tampon = "";
+      for (;;) {
+        const { value, done } = await lecteur.read();
+        if (done) break;
+        tampon += dec.decode(value, { stream: true });
+        let i;
+        while ((i = tampon.indexOf("\n\n")) >= 0) {
+          const evt = tampon.slice(0, i); tampon = tampon.slice(i + 2);
+          const ligne = evt.split("\n").find((l) => l.startsWith("data: "));
+          if (!ligne) continue;
+          let d; try { d = JSON.parse(ligne.slice(6)); } catch (e) { continue; }
+          if (d.type === "content_block_delta" && d.delta && d.delta.text) {
+            if (premier === null) premier = (performance.now() - t0) / 1000;
+            txt += d.delta.text;
+            rep.textContent = propre(txt);
+            zone.scrollTop = zone.scrollHeight;
+          }
+        }
+      }
+      if (!txt) throw new Error("Réponse vide.");
+      historique.push({ role: "assistant", content: txt });
+      const meta = document.createElement("span");
+      meta.className = "meta";
+      meta.textContent = "1er mot en " + (premier || 0).toFixed(1) + " s · total " + ((performance.now() - t0) / 1000).toFixed(1) + " s";
+      rep.appendChild(meta);
+    } catch (e) {
+      rep.remove();
+      historique.pop();
+      bulle("erreur", e.message || String(e));
+      if (String(e.message).startsWith("Clé")) demanderCle();
+    } finally {
+      occupe = false; btn.disabled = false; saisie.focus();
+    }
+  }
+
+  $("form").addEventListener("submit", (e) => { e.preventDefault(); const t = saisie.value; saisie.value = ""; ajuster(); envoyer(t); });
+  saisie.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); } });
+  function ajuster() { saisie.style.height = "auto"; saisie.style.height = Math.min(saisie.scrollHeight, 160) + "px"; }
+  saisie.addEventListener("input", ajuster);
+  document.querySelectorAll(".idees button").forEach((b) => b.onclick = () => envoyer(b.textContent));
+  sante();
+  if (!cle) setTimeout(demanderCle, 300);
+})();
+</script>
+</body>
+</html>

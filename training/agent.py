@@ -1,0 +1,260 @@
+"""agent.py — mode agentique de Blockus (v2.2, 2026-12-02).
+
+Blockus ne se contente plus de répondre : il DIT ce qu'il va faire, IL LE FAIT
+avec des outils locaux, puis IL REDIT le résultat à l'élève, qui reste toujours
+au centre de la conversation. Les balises d'outil ne sont JAMAIS montrées à
+l'élève (filtrées du flux et retirées du texte final).
+
+Protocole (balises émises par le modèle dans son texte) :
+    <outil:horloge>          → date et heure (Europe/Paris, repli UTC)
+    <outil:calcul:2+3*4>     → calcul sûr (liste blanche stricte)
+    <outil:ed_devoirs>       → devoirs ÉcoleDirecte (via le relais)
+    <outil:ed_notes>         → dernières notes ÉcoleDirecte
+    <outil:ed_cours:14>      → emploi du temps des jours à venir (défaut 14)
+
+La configuration ÉcoleDirecte (relais + identifiants de l'élève) arrive dans le
+champ `ecoledirecte` de la requête /v1/messages : elle n'est JAMAIS journalisée
+et ne quitte pas la mémoire du serveur.
+
+Ce module ne dépend ni de llama_cpp ni du réseau au chargement : il est testable
+sans modèle (training/test_agent.py).
+"""
+import json
+import re
+import urllib.request
+
+TAG_RE = re.compile(r"<outil:([a-z_0-9]{1,30})(?::([^<>]{1,200}))?>")
+TAIL_PARTIELLE_RE = re.compile(r"<outil:[^<>]*$")
+
+TETE_BALISE = "<outil:"
+LONGUEUR_MAX_BALISE = 260
+DELAI_RELAIS = 25
+MAX_CAR_RESULTAT = 700
+MESSAGE_ED_HORS_LIGNE = "ÉcoleDirecte n'est pas branché pour le moment."
+
+FETCH_ED = {
+    "ed_devoirs": "fetch_homework",
+    "ed_notes": "fetch_grades",
+    "ed_cours": "fetch_lessons",
+}
+
+
+def nettoyer(texte):
+    """Retire les balises <outil:...> (et une balise inachevée en fin de
+    texte) : l'élève ne doit jamais en voir une."""
+    if not texte:
+        return ""
+    propre = TAG_RE.sub("", texte)
+    propre = TAIL_PARTIELLE_RE.sub("", propre)
+    propre = re.sub(r"[ \t]+\n", "\n", propre)
+    propre = re.sub(r"\n{3,}", "\n\n", propre)
+    return propre.strip()
+
+
+def analyser(texte):
+    """Appels d'outils demandés par le modèle : liste (nom, argument) unique
+    et dans l'ordre d'apparition."""
+    vus, appels = set(), []
+    for m in TAG_RE.finditer(texte or ""):
+        cle = (m.group(1), (m.group(2) or "").strip())
+        if cle in vus:
+            continue
+        vus.add(cle)
+        appels.append(cle)
+    return appels
+
+
+class FiltreBalises:
+    """Filtre de flux : envoie à `envoyer` tout le texte qui n'est pas une
+    balise d'outil, en ne retenant que ce qui pourrait être le début d'une
+    balise. Une balise complète est supprimée ; un faux positif repart tel quel."""
+
+    def __init__(self, envoyer):
+        self._envoyer = envoyer
+        self.tampon = ""
+
+    def ajouter(self, morceau):
+        self.tampon += morceau
+        while True:
+            i = self.tampon.find(TETE_BALISE)
+            if i == -1:
+                garde = 0
+                fin = self.tampon[-(len(TETE_BALISE) - 1):]
+                for k in range(min(len(fin), len(TETE_BALISE) - 1), 0, -1):
+                    if TETE_BALISE.startswith(fin[-k:]):
+                        garde = k
+                        break
+                if garde:
+                    self._envoyer(self.tampon[:-garde])
+                    self.tampon = self.tampon[-garde:]
+                else:
+                    self._envoyer(self.tampon)
+                    self.tampon = ""
+                return
+            if i > 0:
+                self._envoyer(self.tampon[:i])
+                self.tampon = self.tampon[i:]
+            j = self.tampon.find(">")
+            if j == -1:
+                if len(self.tampon) > LONGUEUR_MAX_BALISE:
+                    # Trop long pour une balise : c'était du texte ordinaire.
+                    self._envoyer(self.tampon)
+                    self.tampon = ""
+                return
+            self.tampon = self.tampon[j + 1:]
+
+    def finir(self):
+        """Fin de génération : ce qui reste n'est pas une balise complète."""
+        if self.tampon:
+            self._envoyer(self.tampon)
+            self.tampon = ""
+
+
+EXPR_CALCUL_RE = re.compile(r"^[0-9+\-*/().,%\s]{1,100}$")
+
+
+def _calcul(expression):
+    """Calcul sûr : chiffres et + - * / ( ) , . % uniquement, rien d'autre."""
+    if not expression or not EXPR_CALCUL_RE.match(expression):
+        return "erreur : calcul invalide (chiffres et + - * / ( ) , . % seulement)"
+    expr = expression.replace(",", ".").replace("%", "/100")
+    try:
+        valeur = eval(expr, {"__builtins__": None}, {})  # noqa: S307 (liste blanche stricte ci-dessus)
+    except Exception:
+        return "erreur : calcul impossible"
+    if isinstance(valeur, float) and valeur.is_integer():
+        valeur = int(valeur)
+    return f"{expression.strip()} = {valeur}"
+
+
+def _horloge(_argument=None):
+    """Date et heure en français, heure de Paris (repli UTC sans tzdata)."""
+    from datetime import datetime
+    try:
+        from zoneinfo import ZoneInfo
+        maintenant = datetime.now(ZoneInfo("Europe/Paris"))
+    except Exception:
+        from datetime import timezone
+        maintenant = datetime.now(timezone.utc)
+    jours = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+    return maintenant.strftime(f"{jours[maintenant.weekday()]} %d/%m/%Y à %H:%M")
+
+
+def _relais_post(url, secret, fonction, args, session=None):
+    """Un appel au relais ÉcoleDirecte (docs/59-relais-ecoledirecte.md côté
+    Appl'IA) : POST /v1/appel, secret dans l'en-tête X-Relais-Secret.
+    Retourne (resultat, session_renvoyee). Lève en cas d'échec."""
+    corps = {"fonction": fonction, "args": dict(args, session=session) if session is not None else args}
+    requete = urllib.request.Request(
+        url.rstrip("/") + "/v1/appel",
+        data=json.dumps(corps).encode("utf-8"),
+        headers={"Content-Type": "application/json", "X-Relais-Secret": secret},
+        method="POST",
+    )
+    with urllib.request.urlopen(requete, timeout=DELAI_RELAIS) as reponse:
+        contenu = json.loads(reponse.read().decode("utf-8"))
+    if not isinstance(contenu, dict) or not contenu.get("ok"):
+        erreur = contenu.get("erreur") if isinstance(contenu, dict) else None
+        message = erreur.get("message") if isinstance(erreur, dict) else ""
+        raise RuntimeError(message or "relais injoignable")
+    return contenu.get("resultat"), contenu.get("session")
+
+
+def _ecole(outil, argument, cfg):
+    """Devoirs / notes / cours via le relais. Les identifiants viennent de la
+    requête (champ `ecoledirecte`), jamais des journaux. Une session existante
+    est réutilisée pour éviter une connexion à chaque tour."""
+    if not isinstance(cfg, dict) or not cfg.get("relais_url") or not cfg.get("relais_secret"):
+        return MESSAGE_ED_HORS_LIGNE
+    url, secret = str(cfg["relais_url"]), str(cfg["relais_secret"])
+    session = cfg.get("session") if isinstance(cfg.get("session"), dict) else None
+    try:
+        if not isinstance(session, dict) or not session.get("token"):
+            resultat, _nouvelle = _relais_post(url, secret, "login", {
+                "username": str(cfg.get("identifiant", "")),
+                "password": str(cfg.get("motdepasse", "")),
+            })
+            session = resultat if isinstance(resultat, dict) else None
+            if not isinstance(session, dict) or not session.get("token"):
+                return "erreur : connexion ÉcoleDirecte impossible"
+        if outil == "ed_devoirs":
+            data, _s = _relais_post(url, secret, "fetch_homework", {}, session=session)
+        elif outil == "ed_notes":
+            data, _s = _relais_post(url, secret, "fetch_grades", {}, session=session)
+        else:
+            jours = int(argument) if (argument or "").isdigit() and 1 <= int(argument) <= 31 else 14
+            data, _s = _relais_post(url, secret, "fetch_lessons",
+                                    {"days_back": 2, "days_ahead": jours}, session=session)
+    except Exception as e:  # noqa: BLE001 - l'élève reçoit un message court, jamais de détail
+        print("[agent] ÉcoleDirecte indisponible :", type(e).__name__, flush=True)
+        return "erreur : ÉcoleDirecte est momentanément indisponible. Réessaie plus tard."
+    return _formater(outil, data)
+
+
+def _formater(outil, data):
+    """Résultat d'outil en texte court et lisible (le modèle s'appuie dessus)."""
+    lignes, titre = [], ""
+    if outil == "ed_devoirs" and isinstance(data, list):
+        titre = "Devoirs à faire"
+        for d in data[:8]:
+            if not isinstance(d, dict):
+                continue
+            matiere = d.get("subject") or "Matière ?"
+            quand = d.get("due_date") or "date ?"
+            texte = (d.get("description") or "").replace("\n", " ")[:120]
+            fait = " (fait)" if d.get("done") else ""
+            lignes.append(f"{matiere} — pour le {quand}{fait}" + (f" : {texte}" if texte else ""))
+    elif outil == "ed_notes" and isinstance(data, list):
+        titre = "Dernières notes"
+        for n in data[:8]:
+            if not isinstance(n, dict):
+                continue
+            lignes.append(f"{n.get('subject') or 'Matière ?'} : {n.get('value') or '?'}/"
+                          f"{n.get('out_of') or '20'} ({n.get('date') or 'date ?'}) — {n.get('label') or ''}")
+    elif isinstance(data, list):
+        titre = "Emploi du temps"
+        for c in data[:10]:
+            if not isinstance(c, dict):
+                continue
+            matiere = c.get("subject") or c.get("libelle") or c.get("matiere") or "Cours"
+            debut = c.get("start_date") or c.get("start_at") or c.get("date") or ""
+            lignes.append(f"{debut} : {matiere}")
+    else:
+        return MESSAGE_ED_HORS_LIGNE
+    lignes = [l for l in lignes if l.strip()]
+    if not lignes:
+        return f"{titre} : rien à afficher."
+    return (titre + ":\n" + "\n".join("- " + l for l in lignes))[:MAX_CAR_RESULTAT]
+
+
+def executer_outil(nom, argument="", ecoledirecte=None):
+    """Exécute un outil demandé par le modèle et renvoie un texte court.
+    N'échoue jamais : une erreur devient un message compréhensible."""
+    argument = (argument or "").strip()
+    try:
+        if nom == "horloge":
+            return _horloge()
+        if nom == "calcul":
+            return _calcul(argument)
+        if nom in FETCH_ED:
+            return _ecole(nom, argument, ecoledirecte)
+    except Exception:  # noqa: BLE001
+        return "erreur : l'outil a échoué"
+    return f"erreur : outil inconnu « {nom} »"
+
+
+def regle_agent():
+    """Règle de style ajoutée au prompt système quand le mode agent est actif."""
+    return (
+        "\n\n─── Mode agent : dire → faire → redire ───\n"
+        "Tu peux utiliser des outils pour être précis. Procède toujours dans cet ordre :\n"
+        "1. Annonce en UNE phrase courte ce que tu vas faire, en parlant directement à l'élève "
+        "(tutoiement) : « Je regarde tes devoirs sur ÉcoleDirecte, deux secondes ! »\n"
+        "2. Émets la balise de l'outil, seule sur sa ligne, sans rien inventer autour :\n"
+        "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact, chiffres et + - * / ( ) seulement) ;\n"
+        "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps des prochains jours).\n"
+        "3. Quand tu reçois « RÉSULTATS DE TES OUTILS », redise en une phrase ce que tu as trouvé, "
+        "puis réponds à l'élève en t'appuyant sur ces résultats : ils font autorité, ne les invente pas.\n"
+        "Si l'élève n'a pas besoin d'un outil, réponds normalement. N'écris jamais une balise dans ta "
+        "réponse finale et n'invente jamais un résultat d'outil."
+    )

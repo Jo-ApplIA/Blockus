@@ -1,0 +1,31 @@
+{
+  "updated": "2026-11-13",
+  "goal": "plus rapide : cache KV réutilisé entre les tours (cache_prompt), batch élevé, streaming token par token",
+  "quantization": "q4_K_M (GGUF) — bon compromis vitesse / qualité ; q5_K_M si 20 Go dispo et marge de vitesse acceptée",
+  "context": {
+    "n_ctx": 4096,
+    "n_keep": 4096
+  },
+  "sampling": {
+    "temperature": 0.2,
+    "top_p": 0.9,
+    "top_k": 40,
+    "repeat_penalty": 1.1,
+    "max_tokens": 512
+  },
+  "performance": {
+    "n_threads": "all cores (surchargable via BLOCKUS_THREADS)",
+    "n_batch": 512,
+    "cache_prompt": true,
+    "flash_attention": true,
+    "n_gpu_layers": 0
+  },
+  "serveur": {
+    "fichier": "training/serve_local.py",
+    "api": "/v1/messages compatible Anthropic (JSON + stream SSE), /api/chat (legacy), /health",
+    "auth": "BLOCKUS_AUTH_TOKEN attendu dans x-api-key ou Authorization Bearer (optionnel en local)",
+    "memoire": "balises <memory:...> émises par le modèle, extraites par Appl'IA → page /memory"
+  },
+  "ramTargetGB": 20,
+  "note": "Railway (8 vCPU / 8 Go) : Mistral-7B q4_K_M ≈ 4,4 Go → confortable. Volume /data + HF_HOME=/data/hf pour ne télécharger le modèle qu'une seule fois. Avec 20 Go : Nemo-12B q4_K_M ≈ 7 Go, ou 7B en q8 pour moins d'erreurs."
+}

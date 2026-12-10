@@ -1,0 +1,61 @@
+{"matiere":"maths","lang":"fr","q":"Combien vaut 3/4 + 1/4 ?","choix":{"A":"4/8","B":"1","C":"3/16","D":"4/4 + 1"},"rep":"B"}
+{"matiere":"maths","lang":"fr","q":"Quel est le résultat de (−3) × (−4) ?","choix":{"A":"−12","B":"−7","C":"12","D":"7"},"rep":"C"}
+{"matiere":"maths","lang":"fr","q":"Dans un triangle rectangle de côtés de l'angle droit 3 cm et 4 cm, l'hypoténuse mesure :","choix":{"A":"5 cm","B":"7 cm","C":"25 cm","D":"12 cm"},"rep":"A"}
+{"matiere":"maths","lang":"fr","q":"Combien vaut 2⁵ ?","choix":{"A":"10","B":"25","C":"32","D":"64"},"rep":"C"}
+{"matiere":"maths","lang":"fr","q":"La solution de l'équation 4x − 8 = 12 est :","choix":{"A":"x = 1","B":"x = 5","C":"x = 4","D":"x = 20"},"rep":"B"}
+{"matiere":"maths","lang":"fr","q":"Un article à 50 € baisse de 20 %. Son nouveau prix est :","choix":{"A":"30 €","B":"40 €","C":"45 €","D":"10 €"},"rep":"B"}
+{"matiere":"maths","lang":"fr","q":"La somme des angles d'un triangle vaut :","choix":{"A":"90°","B":"360°","C":"180°","D":"270°"},"rep":"C"}
+{"matiere":"maths","lang":"fr","q":"Quelle est la médiane de la série 2 ; 5 ; 7 ; 9 ; 20 ?","choix":{"A":"7","B":"8,6","C":"5","D":"9"},"rep":"A"}
+{"matiere":"maths","lang":"fr","q":"Lequel de ces nombres est premier ?","choix":{"A":"21","B":"27","C":"29","D":"33"},"rep":"C"}
+{"matiere":"maths","lang":"fr","q":"Le développement de (x + 3)² est :","choix":{"A":"x² + 9","B":"x² + 6x + 9","C":"x² + 3x + 9","D":"2x + 6"},"rep":"B"}
+{"matiere":"francais","lang":"fr","q":"Dans « Le chien mange sa pâtée », quelle est la fonction de « sa pâtée » ?","choix":{"A":"Sujet","B":"COI","C":"COD","D":"Attribut du sujet"},"rep":"C"}
+{"matiere":"francais","lang":"fr","q":"« Il est rusé comme un renard » contient :","choix":{"A":"une métaphore","B":"une comparaison","C":"une personnification","D":"une hyperbole"},"rep":"B"}
+{"matiere":"francais","lang":"fr","q":"Quel est le participe passé correctement accordé ? « Les filles sont ___ hier. »","choix":{"A":"arrivé","B":"arrivés","C":"arrivée","D":"arrivées"},"rep":"D"}
+{"matiere":"francais","lang":"fr","q":"Un vers de douze syllabes s'appelle :","choix":{"A":"un octosyllabe","B":"un décasyllabe","C":"un alexandrin","D":"un sonnet"},"rep":"C"}
+{"matiere":"francais","lang":"fr","q":"Quel mot est une conjonction de coordination ?","choix":{"A":"parce que","B":"donc","C":"quand","D":"si"},"rep":"B"}
+{"matiere":"francais","lang":"fr","q":"« Que tu ___ sage » : quelle forme du verbe être au subjonctif présent ?","choix":{"A":"es","B":"sois","C":"seras","D":"serais"},"rep":"B"}
+{"matiere":"francais","lang":"fr","q":"Les indications de mise en scène dans une pièce de théâtre s'appellent :","choix":{"A":"des répliques","B":"des didascalies","C":"des tirades","D":"des apartés"},"rep":"B"}
+{"matiere":"histoire","lang":"fr","q":"En quelle année a eu lieu la prise de la Bastille ?","choix":{"A":"1789","B":"1792","C":"1815","D":"1848"},"rep":"A"}
+{"matiere":"histoire","lang":"fr","q":"Qui est le premier empereur romain ?","choix":{"A":"Jules César","B":"Néron","C":"Auguste","D":"Romulus"},"rep":"C"}
+{"matiere":"histoire","lang":"fr","q":"L'armistice de la Première Guerre mondiale est signé le :","choix":{"A":"8 mai 1945","B":"11 novembre 1918","C":"14 juillet 1919","D":"28 juin 1914"},"rep":"B"}
+{"matiere":"histoire","lang":"fr","q":"Les lois Jules Ferry rendent l'école primaire :","choix":{"A":"payante et religieuse","B":"gratuite, obligatoire et laïque","C":"facultative","D":"réservée aux garçons"},"rep":"B"}
+{"matiere":"histoire","lang":"fr","q":"Le mur de Berlin tombe en :","choix":{"A":"1961","B":"1975","C":"1989","D":"1991"},"rep":"C"}
+{"matiere":"histoire","lang":"fr","q":"Quel philosophe des Lumières a défendu la séparation des pouvoirs ?","choix":{"A":"Voltaire","B":"Rousseau","C":"Montesquieu","D":"Diderot"},"rep":"C"}
+{"matiere":"histoire","lang":"fr","q":"La Ve République a été fondée en :","choix":{"A":"1946","B":"1958","C":"1968","D":"1981"},"rep":"B"}
+{"matiere":"geographie","lang":"fr","q":"Quel est le plus grand océan ?","choix":{"A":"Atlantique","B":"Indien","C":"Arctique","D":"Pacifique"},"rep":"D"}
+{"matiere":"geographie","lang":"fr","q":"Lequel de ces territoires est un département et région d'outre-mer (DROM) ?","choix":{"A":"La Réunion","B":"La Corse","C":"La Polynésie française","D":"Monaco"},"rep":"A"}
+{"matiere":"geographie","lang":"fr","q":"Quel secteur consomme le plus d'eau douce dans le monde ?","choix":{"A":"Les ménages","B":"L'industrie","C":"L'agriculture","D":"Le tourisme"},"rep":"C"}
+{"matiere":"geographie","lang":"fr","q":"L'étalement des villes vers les campagnes environnantes s'appelle :","choix":{"A":"l'exode rural","B":"la périurbanisation","C":"la mondialisation","D":"la littoralisation"},"rep":"B"}
+{"matiere":"emc","lang":"fr","q":"Quel numéro appeler en France en cas de harcèlement (dont cyberharcèlement) ?","choix":{"A":"3018","B":"15","C":"112","D":"3615"},"rep":"A"}
+{"matiere":"emc","lang":"fr","q":"Qui vote les lois en France ?","choix":{"A":"Le président de la République","B":"Le Parlement","C":"Le Conseil constitutionnel","D":"Le Premier ministre"},"rep":"B"}
+{"matiere":"emc","lang":"fr","q":"La laïcité garantit :","choix":{"A":"l'interdiction des religions","B":"une religion officielle","C":"la liberté de croire ou de ne pas croire","D":"la fermeture des lieux de culte"},"rep":"C"}
+{"matiere":"svt","lang":"fr","q":"Pendant la photosynthèse, une plante rejette :","choix":{"A":"du dioxyde de carbone","B":"du dioxygène","C":"de l'azote","D":"du méthane"},"rep":"B"}
+{"matiere":"svt","lang":"fr","q":"Combien de chromosomes possède une cellule humaine (hors cellules reproductrices) ?","choix":{"A":"23","B":"44","C":"46","D":"48"},"rep":"C"}
+{"matiere":"svt","lang":"fr","q":"Les antibiotiques sont efficaces contre :","choix":{"A":"les virus","B":"les bactéries","C":"les virus et les bactéries","D":"aucun microbe"},"rep":"B"}
+{"matiere":"svt","lang":"fr","q":"Où les nutriments passent-ils dans le sang ?","choix":{"A":"Dans l'estomac","B":"Dans l'œsophage","C":"Dans l'intestin grêle","D":"Dans la bouche"},"rep":"C"}
+{"matiere":"svt","lang":"fr","q":"Dans une chaîne alimentaire, la flèche signifie :","choix":{"A":"« mange »","B":"« est mangé par »","C":"« vit avec »","D":"« produit »"},"rep":"B"}
+{"matiere":"physique_chimie","lang":"fr","q":"La formule de la loi d'Ohm est :","choix":{"A":"U = R / I","B":"U = R × I","C":"I = U × R","D":"R = U × I"},"rep":"B"}
+{"matiere":"physique_chimie","lang":"fr","q":"Une solution de pH 3 est :","choix":{"A":"acide","B":"neutre","C":"basique","D":"salée"},"rep":"A"}
+{"matiere":"physique_chimie","lang":"fr","q":"Le passage de l'état solide à l'état liquide s'appelle :","choix":{"A":"la solidification","B":"la vaporisation","C":"la fusion","D":"la liquéfaction"},"rep":"C"}
+{"matiere":"physique_chimie","lang":"fr","q":"Le poids d'un objet s'exprime en :","choix":{"A":"kilogrammes","B":"newtons","C":"joules","D":"watts"},"rep":"B"}
+{"matiere":"physique_chimie","lang":"fr","q":"Dans l'air, le son se propage à environ :","choix":{"A":"340 m/s","B":"300 000 km/s","C":"3 m/s","D":"34 000 m/s"},"rep":"A"}
+{"matiere":"technologie","lang":"fr","q":"Le nombre binaire 101 vaut en décimal :","choix":{"A":"3","B":"5","C":"101","D":"6"},"rep":"B"}
+{"matiere":"technologie","lang":"fr","q":"Dans la chaîne d'énergie, un moteur électrique réalise la fonction :","choix":{"A":"acquérir","B":"traiter","C":"convertir","D":"communiquer"},"rep":"C"}
+{"matiere":"technologie","lang":"fr","q":"Un message qui demande ton mot de passe pour « gagner un cadeau » est souvent :","choix":{"A":"un cadeau officiel","B":"de l'hameçonnage (phishing)","C":"une mise à jour","D":"un message du collège"},"rep":"B"}
+{"matiere":"anglais","lang":"fr","q":"Quel est le prétérit de « to go » ?","choix":{"A":"goed","B":"gone","C":"went","D":"going"},"rep":"C"}
+{"matiere":"anglais","lang":"fr","q":"Complète : « She ___ football every Saturday. »","choix":{"A":"play","B":"plays","C":"is play","D":"playing"},"rep":"B"}
+{"matiere":"anglais","lang":"fr","q":"« J'habite ici depuis 2020 » se traduit par :","choix":{"A":"I live here since 2020.","B":"I have lived here since 2020.","C":"I lived here for 2020.","D":"I am living here since 2020."},"rep":"B"}
+{"matiere":"espagnol","lang":"fr","q":"« Je suis fatigué » en espagnol :","choix":{"A":"Soy cansado","B":"Estoy cansado","C":"Tengo cansado","D":"Es cansado"},"rep":"B"}
+{"matiere":"allemand","lang":"fr","q":"Quel est l'article de « Mädchen » ?","choix":{"A":"der","B":"die","C":"das","D":"den"},"rep":"C"}
+{"matiere":"latin","lang":"fr","q":"Le nom romain de Zeus est :","choix":{"A":"Mars","B":"Jupiter","C":"Neptune","D":"Mercure"},"rep":"B"}
+{"matiere":"musique","lang":"fr","q":"Le paramètre du son qui permet de reconnaître un instrument est :","choix":{"A":"la hauteur","B":"la durée","C":"l'intensité","D":"le timbre"},"rep":"D"}
+{"matiere":"arts","lang":"fr","q":"La couleur complémentaire du rouge est :","choix":{"A":"le vert","B":"le bleu","C":"le jaune","D":"le violet"},"rep":"A"}
+{"matiere":"maths","lang":"en","q":"What is 25% of 60?","choix":{"A":"15","B":"25","C":"6","D":"2.4"},"rep":"A"}
+{"matiere":"physique_chimie","lang":"en","q":"Water boils at sea level at:","choix":{"A":"0 °C","B":"50 °C","C":"100 °C","D":"212 °C"},"rep":"C"}
+{"matiere":"histoire","lang":"en","q":"D-Day (the Normandy landings) took place on:","choix":{"A":"6 June 1944","B":"8 May 1945","C":"1 September 1939","D":"11 November 1918"},"rep":"A"}
+{"matiere":"svt","lang":"en","q":"Which organism is a producer in a food chain?","choix":{"A":"A fox","B":"A rabbit","C":"Grass","D":"A mushroom"},"rep":"C"}
+{"matiere":"anglais","lang":"en","q":"Choose the correct sentence:","choix":{"A":"He can to swim.","B":"He cans swim.","C":"He can swim.","D":"He can swims."},"rep":"C"}
+{"matiere":"geographie","lang":"en","q":"Which is the largest ocean on Earth?","choix":{"A":"Atlantic","B":"Pacific","C":"Indian","D":"Arctic"},"rep":"B"}
+{"matiere":"ia","lang":"fr","q":"Quelle entreprise a créé les modèles Claude ?","choix":{"A":"OpenAI","B":"Google","C":"Anthropic","D":"Mistral AI"},"rep":"C"}
+{"matiere":"ia","lang":"fr","q":"Quand une IA invente une information fausse avec assurance, on parle :","choix":{"A":"d'une hallucination","B":"d'un bug réseau","C":"d'un virus","D":"d'un deepfake"},"rep":"A"}
+{"matiere":"ia","lang":"fr","q":"Sur quel modèle ouvert de l'entreprise française Mistral AI Blockus est-il construit ?","choix":{"A":"GPT-6.1 Sol","B":"Mistral 7B","C":"Claude Haiku 5.5","D":"Gemini"},"rep":"B"}

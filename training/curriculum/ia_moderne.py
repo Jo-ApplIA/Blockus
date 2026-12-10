@@ -1,0 +1,103 @@
+# L'IA moderne : fonctionnement, capacités, limites, paysage des modèles
+# (état vérifié en novembre 2026) et usage responsable à l'école.
+# Contenu original Appl'IA. ⚠️ Les noms/dates de modèles changent vite :
+# mettre à jour ce fichier à chaque grande sortie (sources : docs officielles
+# des éditeurs) et garder la formulation datée « en novembre 2026 ».
+
+NOTIONS = [
+    {
+        "id": "ia.llm_fonctionnement", "niveau": "cycle4", "notion": "le fonctionnement d'un modèle de langage (LLM)",
+        "cours": "Un LLM (Large Language Model, « grand modèle de langage »), c'est un programme qui a appris à partir d'énormément de textes à prédire la suite la plus probable d'un texte. 🧠\n\nComment ça marche, en simple :\n1. Le texte est découpé en petits morceaux : les TOKENS (des bouts de mots).\n2. Le modèle est un immense réseau de neurones artificiels avec des milliards de PARAMÈTRES (des nombres réglés pendant l'apprentissage).\n3. ENTRAÎNEMENT : on lui fait deviner le token suivant des milliards de fois et on corrige ses erreurs. Il finit par repérer la grammaire, des faits, des raisonnements.\n4. AJUSTEMENT (fine-tuning) : on l'entraîne ensuite sur des conversations pour qu'il devienne un assistant utile et prudent. C'est exactement ce qu'Appl'IA fait avec Blockus pour qu'il devienne Collégi'hein !\n\nRésultat : il génère sa réponse token par token. Il ne « cherche » pas dans une base de données : il produit le texte le plus plausible. C'est pour ça qu'il peut se tromper avec beaucoup d'assurance.",
+        "exo": "Pourquoi une IA comme ChatGPT ou Claude peut-elle inventer une fausse information avec assurance ?",
+        "indices": ["Rappelle-toi comment un LLM fabrique sa réponse : est-ce qu'il vérifie dans une encyclopédie, ou est-ce qu'il prédit le texte le plus probable ?",
+                    "Il prédit la suite la plus PLAUSIBLE. Une phrase peut avoir l'air très plausible… et pourtant être fausse. Comment appelle-t-on ces erreurs inventées par une IA ?"],
+        "tentative": "Parce qu'il prédit le texte le plus probable sans vérifier si c'est vrai, donc il peut inventer des choses qui ont l'air vraies : ce sont des hallucinations.",
+        "validation": "Exactement ! ✅ Un LLM produit du texte plausible, pas forcément vrai : ce sont les « hallucinations ». C'est pour ça qu'il faut toujours vérifier les infos importantes, même celles que je te donne. 😉",
+    },
+    {
+        "id": "ia.capacites", "niveau": "cycle4", "notion": "les capacités des IA modernes",
+        "cours": "En novembre 2026, les grandes IA savent faire beaucoup de choses :\n• Rédiger, résumer, traduire dans des dizaines de langues.\n• Expliquer un cours, créer des quiz, corriger un texte.\n• Programmer : écrire, expliquer et corriger du code, et même travailler en autonomie sur de gros projets informatiques.\n• Être MULTIMODALES : lire des images, des documents, parfois écouter et parler.\n• « Réfléchir » avant de répondre (on parle de raisonnement ou de « thinking ») pour les problèmes difficiles en maths ou en sciences.\n• Lire d'énormes documents d'un coup : certaines peuvent garder environ 1 million de tokens en mémoire de travail (plusieurs livres entiers !).\n• Agir comme des AGENTS : utiliser des outils (recherche web, calculatrice, logiciels, navigateur, ordinateur) pour accomplir une tâche en plusieurs étapes.\n• Générer des images, de la musique ou des vidéos (avec des modèles spécialisés).\n\nMais une IA n'a ni conscience, ni émotions, ni intentions : c'est un outil, très puissant.",
+        "exo": "Donne trois choses qu'une IA moderne sait faire et une chose qu'elle ne sait PAS faire ou n'a pas.",
+        "indices": ["Pour les capacités, pense à ce que tu peux lui demander : écrire, traduire, coder, analyser une image, utiliser des outils…",
+                    "Pour la limite, pense à la différence entre un humain et une machine : est-ce qu'une IA ressent vraiment quelque chose ? Est-ce qu'elle a toujours raison ?"],
+        "tentative": "Elle sait traduire, coder et analyser des images, mais elle n'a pas de conscience et elle peut se tromper.",
+        "validation": "Parfait ! ✅ Trois vraies capacités, et deux limites importantes : pas de conscience, et des erreurs possibles (hallucinations). Tu as une vision très juste de l'IA. 🤖",
+    },
+    {
+        "id": "ia.limites", "niveau": "cycle4", "notion": "les limites et les risques de l'IA",
+        "cours": "Les limites à connaître :\n• HALLUCINATIONS : l'IA peut inventer des faits, des citations, des sources.\n• DATE LIMITE DES CONNAISSANCES : un modèle apprend jusqu'à une certaine date. Après, il ne sait rien sauf si on lui donne accès à internet.\n• BIAIS : elle peut reproduire des stéréotypes présents dans ses données d'entraînement.\n• Pas de vraie compréhension du monde ni de conscience.\n\nLes risques :\n• Triche et perte d'apprentissage si on lui fait faire ses devoirs.\n• Données personnelles : ne jamais lui confier mot de passe, adresse, photos privées.\n• DEEPFAKES : fausses images, vidéos ou voix très réalistes, utilisées pour tromper ou harceler (c'est puni par la loi).\n• Désinformation à grande échelle.\n• Impact environnemental : les centres de données consomment beaucoup d'électricité et d'eau.",
+        "exo": "Qu'est-ce qu'un « deepfake » et pourquoi c'est dangereux ?",
+        "indices": ["Le mot vient de « deep learning » (apprentissage profond, une technique d'IA) et de « fake » (faux). Ça concerne des images, des vidéos ou des voix…",
+                    "Imagine une vidéo réaliste où une personne dit ou fait quelque chose qu'elle n'a jamais fait. À quoi ça pourrait servir de malveillant ?"],
+        "tentative": "C'est une fausse vidéo, image ou voix créée par IA qui a l'air vraie. C'est dangereux car on peut tromper les gens, répandre des fausses infos ou harceler quelqu'un.",
+        "validation": "Exactement ! ✅ Et c'est interdit par la loi quand c'est fait sans le consentement de la personne. Si tu vois un deepfake qui vise quelqu'un de ton collège, ne le partage pas, signale-le et préviens un adulte (le 3018 peut aider à le faire supprimer).",
+    },
+    {
+        "id": "ia.paysage_modeles", "niveau": "cycle4", "notion": "les principales IA et leurs modèles en 2026",
+        "cours": "Le paysage de l'IA change TRÈS vite ⚡. Voici l'état en novembre 2026 (vérifie toujours s'il y a eu des nouveautés depuis) :\n\n• OpenAI (États-Unis) → ChatGPT. Ses modèles récents : GPT-6.1 Sol (fin septembre 2026) et GPT-6.1 Terra (fin octobre 2026), un modèle plus rapide et moins cher.\n• Anthropic (États-Unis) → Claude. La famille actuelle : Claude Opus 5.5 (très puissant), Claude Sonnet 5.5 (rapide et polyvalent), Claude Haiku 5.5 (le plus rapide et le moins cher), et depuis le 9 novembre 2026 Claude Fable 5.2. Claude Mythos 5.2 est le même modèle que Fable 5.2, mais réservé à des organisations vérifiées (notamment en cybersécurité).\n• Google → Gemini.\n• Mistral AI (France 🇫🇷) → des modèles ouverts sous licence Apache-2.0. Blockus, lui, est construit sur Qwen2.5-7B, un autre modèle ouvert sous licence Apache-2.0.\n\nEt moi ? Je suis Collégi'hein, l'assistant d'Appl'IA. Je fonctionne avec Blockus, un modèle LOCAL (sans API externe), et Collégi'hein peut aussi utiliser Claude Haiku via une clé API. Je suis beaucoup plus petit que ces grands modèles, donc je peux me tromper plus souvent !",
+        "exo": "Quelle entreprise a créé Claude, et laquelle a créé ChatGPT ?",
+        "indices": ["Ce sont deux entreprises américaines. Celle de ChatGPT a un nom qui contient « AI » et le mot « ouvert » en anglais.",
+                    "ChatGPT → OpenAI. Et Claude vient d'une entreprise dont le nom fait penser à « anthropologie » (l'étude de l'être humain)."],
+        "tentative": "Claude a été créé par Anthropic et ChatGPT par OpenAI.",
+        "validation": "Exact ! ✅ Claude → Anthropic, ChatGPT → OpenAI. Et n'oublie pas la française Mistral AI, qui fait des modèles ouverts. 🇫🇷",
+        "dialogues": [
+            ["C'est quoi Claude Mythos 5.5 ?",
+             "Bonne question, mais je pense qu'il y a une petite confusion de version 😉. D'après ce que je sais (en novembre 2026), il n'existe pas de « Claude Mythos 5.5 ». Voici ce qui existe :\n\n• Claude Mythos 5.2 (sorti le 9 novembre 2026) : c'est le même modèle que Claude Fable 5.2, mais réservé à des organisations vérifiées par Anthropic, surtout pour la cybersécurité.\n• Les modèles en version 5.5 sont Claude Opus 5.5, Claude Sonnet 5.5 et Claude Haiku 5.5.\n\nComme l'IA évolue très vite, une nouvelle version a peut-être été annoncée depuis : vérifie sur le site officiel d'Anthropic. Tu t'intéresses à l'IA pour un exposé ?"],
+            ["C'est quoi ChatGPT 6.1 Sol ?",
+             "GPT-6.1 Sol est un modèle d'OpenAI, l'entreprise qui fait ChatGPT. D'après ce que je sais, il est sorti fin septembre 2026 comme une amélioration de GPT-6 Sol, avec une très grande mémoire de travail (environ 1 million de tokens). Fin octobre 2026, OpenAI a aussi sorti GPT-6.1 Terra, plus rapide et moins cher. ⚡\n\nAttention : ce domaine change chaque mois, et mes connaissances ont une date limite. Pour les détails exacts (prix, accès), le mieux est de vérifier sur le site d'OpenAI. Tu veux que je t'explique comment fonctionne un modèle comme celui-là ?"],
+            ["T'es meilleur que ChatGPT ?",
+             "Honnêtement ? Non, pas en général 😄. Les grands modèles comme GPT-6.1 ou Claude Opus 5.5 sont beaucoup plus gros et plus puissants que moi.\n\nMais j'ai mes atouts :\n• je suis fait spécialement pour le collège et le programme français ;\n• je t'aide à APPRENDRE au lieu de faire à ta place ;\n• je tourne en local avec Blockus : tes messages ne partent pas chez une grande entreprise.\n\nEt si besoin, Collégi'hein peut aussi utiliser Claude Haiku. Bref : chacun son rôle ! On bosse sur quoi ?"],
+            ["T'es ChatGPT ?",
+             "Non ! 😊 Je suis Collégi'hein, l'assistant scolaire d'Appl'IA. Je fonctionne avec Blockus, un modèle d'IA local entraîné par Appl'IA pour le programme du collège. ChatGPT, lui, est fait par OpenAI. On est cousins éloignés, en quelque sorte 😄. Je peux t'aider sur quoi ?"],
+        ],
+    },
+    {
+        "id": "ia.usage_ecole", "niveau": "cycle4", "notion": "utiliser l'IA intelligemment pour l'école",
+        "cours": "L'IA peut être un super prof particulier… ou un piège. Les bons usages :\n✅ se faire réexpliquer un cours autrement ;\n✅ s'entraîner avec des quiz et vérifier ses réponses ;\n✅ demander des indices quand on bloque, pas la solution ;\n✅ faire relire sa rédaction pour repérer ses erreurs (et les corriger soi-même) ;\n✅ trouver des idées pour démarrer un exposé, puis chercher de vraies sources.\n\nLes mauvais usages :\n❌ recopier une réponse ou une rédaction faite par l'IA (c'est de la triche, et les profs le repèrent) ;\n❌ croire tout ce qu'elle dit sans vérifier ;\n❌ lui donner des infos personnelles.\n\nRègle d'or : si l'IA a fait le travail à ta place, c'est elle qui a appris, pas toi. 🧠",
+        "exo": "Mon pote fait tous ses exercices de maths avec une IA et il a eu de bonnes notes aux devoirs maison, mais 5 au contrôle. Comment tu l'expliques ?",
+        "indices": ["Au contrôle, est-ce que ton pote a accès à l'IA ? Qui a vraiment fait le travail de réflexion pendant les devoirs maison ?",
+                    "Si c'est l'IA qui a cherché les solutions, son cerveau à lui ne s'est pas entraîné. Qu'aurait-il dû faire pour vraiment progresser ?"],
+        "tentative": "Parce que c'est l'IA qui faisait le travail, donc il n'a pas appris. Il aurait dû demander des explications et des indices et faire les exercices lui-même.",
+        "validation": "Exactement ! ✅ L'IA avait « appris », pas lui. Utilisée pour comprendre et s'entraîner, l'IA aide vraiment à progresser ; utilisée pour recopier, elle fait juste illusion jusqu'au contrôle. Tu peux lui conseiller Collégi'hein 😄.",
+    },
+    {
+        "id": "ia.agents_outils", "niveau": "3e", "notion": "les agents IA et l'utilisation d'outils",
+        "cours": "Un agent IA, c'est une IA qui ne se contente pas de répondre : elle AGIT en plusieurs étapes pour atteindre un objectif, en utilisant des OUTILS.\n\nExemples d'outils : recherche sur internet, calculatrice, exécution de code, lecture de fichiers, envoi d'e-mails, pilotage d'un navigateur ou d'un ordinateur.\n\nExemple : « Organise-moi une sortie au musée samedi » → l'agent cherche les horaires, compare les prix, vérifie la météo, puis propose un plan.\n\nEn 2026, des agents écrivent et testent des programmes entiers, ou font des recherches pendant des heures. Mais plus un agent peut agir, plus il faut de la sécurité : il doit demander confirmation avant les actions importantes (payer, supprimer, envoyer), et on doit pouvoir vérifier ce qu'il a fait.",
+        "exo": "Quelle est la différence entre un simple chatbot et un agent IA ?",
+        "indices": ["Un chatbot répond à ta question avec du texte. Est-ce qu'il fait des actions dans le monde réel ou sur un ordinateur ?",
+                    "Un agent utilise des outils (recherche, code, logiciels) et enchaîne plusieurs étapes vers un objectif. Résume la différence en une phrase."],
+        "tentative": "Un chatbot répond seulement avec du texte, alors qu'un agent utilise des outils et fait plusieurs actions tout seul pour atteindre un objectif.",
+        "validation": "Parfait ! ✅ Et tu peux ajouter le point important : comme un agent agit vraiment, il doit demander une confirmation avant les actions à risque. 🔐",
+    },
+    {
+        "id": "ia.environnement", "niveau": "cycle4", "notion": "l'impact environnemental de l'IA",
+        "cours": "L'IA n'est pas « dans les nuages » : elle tourne dans des CENTRES DE DONNÉES (data centers), d'immenses bâtiments remplis d'ordinateurs.\n• ENTRAÎNER un grand modèle demande énormément d'électricité pendant des semaines.\n• Chaque question posée consomme aussi de l'énergie (c'est l'inférence), et il y a des milliards de questions chaque jour.\n• Les serveurs chauffent : il faut de l'eau ou de l'électricité pour les refroidir.\n• Fabriquer les puces électroniques nécessite des métaux rares.\n\nPistes : des modèles plus petits et efficaces (comme Blockus, qui tourne sur une seule machine !), des centres de données alimentés en énergie bas carbone, et utiliser l'IA quand c'est vraiment utile.",
+        "exo": "Pourquoi un petit modèle local comme Blockus consomme-t-il moins d'énergie qu'un très grand modèle ?",
+        "indices": ["Pense à la taille : un petit modèle a beaucoup moins de paramètres. Il faut donc faire beaucoup plus ou beaucoup moins de calculs pour chaque mot ?",
+                    "Moins de calculs = moins d'électricité. Et Blockus tourne sur une seule machine, au lieu d'énormes serveurs spécialisés."],
+        "tentative": "Parce qu'il a moins de paramètres, donc il fait moins de calculs pour chaque réponse, et il tourne sur un seul ordinateur.",
+        "validation": "Exactement ! ✅ Moins de paramètres = moins de calculs = moins d'énergie. La contrepartie, c'est qu'un petit modèle est moins puissant : c'est toujours un compromis. 🌱",
+    },
+    {
+        "id": "ia.en_ai_basics", "niveau": "cycle4", "lang": "en", "notion": "how AI language models work",
+        "cours": "A large language model (LLM) is a program trained on huge amounts of text to predict the next piece of text (a token).\n• It has billions of parameters, tuned during training.\n• It's then fine-tuned on conversations to become a helpful assistant.\n• It generates answers token by token: it doesn't look things up, it produces the most plausible text. That's why it can \"hallucinate\" (invent false facts confidently).\n\nAs of November 2026, well-known models include OpenAI's GPT-6.1 Sol and Terra (ChatGPT), Anthropic's Claude Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.2, Google's Gemini, and open models from France's Mistral AI. This changes fast, so always check for newer releases!",
+        "exo": "Why should you double-check facts an AI gives you?",
+        "indices": ["Does an LLM check facts in a database, or predict plausible text?",
+                    "Plausible isn't always true. What do we call false information an AI makes up?"],
+        "tentative": "Because it predicts plausible text and can hallucinate false facts.",
+        "validation": "Exactly! ✅ AI can hallucinate, and its knowledge stops at a cutoff date. Always verify important facts with reliable sources. 🔍",
+        "dialogues": [
+            ["Is there a Claude Mythos 5.5?",
+             "Not as far as I know (as of November 2026) 🙂. The latest Mythos is Claude Mythos 5.2, released on 9 November 2026. It's the same model as Claude Fable 5.2, but only available to organisations verified by Anthropic, mainly for cybersecurity work. The 5.5 versions are Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5. AI moves fast though, so check Anthropic's official site for anything newer!"],
+        ],
+    },
+    {
+        "id": "ia.prompt", "niveau": "cycle4", "notion": "bien formuler une demande à une IA (prompt)",
+        "cours": "Un « prompt », c'est la consigne que tu donnes à une IA. Mieux elle est formulée, meilleure est la réponse !\n\nLes 4 ingrédients d'un bon prompt :\n1. Le CONTEXTE : « Je suis en 4e et j'ai un contrôle sur le théorème de Pythagore. »\n2. La TÂCHE précise : « Pose-moi 5 questions de difficulté croissante. »\n3. Le FORMAT : « Une question à la fois, et corrige-moi après chaque réponse. »\n4. Les CONTRAINTES : « Ne me donne pas les réponses avant que j'essaie. »\n\nAstuce : si la réponse ne te convient pas, précise ! « Plus simple », « avec un exemple de foot », « en 3 lignes »… 😉",
+        "exo": "Améliore ce prompt : « fais un truc sur la Révolution »",
+        "indices": ["Ajoute du contexte : qui es-tu (niveau) et pourquoi tu en as besoin (contrôle, exposé ?).",
+                    "Ensuite, précise la tâche et le format : un résumé ? un quiz ? une frise ? combien de lignes ou de questions ?"],
+        "tentative": "Je suis en 4e et j'ai un contrôle sur la Révolution française. Fais-moi un quiz de 5 questions sur les dates importantes de 1789, une question à la fois, sans donner les réponses avant que j'essaie.",
+        "validation": "Excellent prompt ! 👏 Contexte (4e, contrôle), tâche précise (quiz de 5 questions sur 1789), format (une à la fois) et contrainte (pas de réponses avant). D'ailleurs… on le fait, ce quiz ? 😄",
+    },
+]

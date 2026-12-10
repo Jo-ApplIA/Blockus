@@ -1,0 +1,220 @@
+{
+  "total": {
+    "train": 881,
+    "eval": 19,
+    "fr": 748,
+    "en": 152
+  },
+  "matieres": {
+    "francais": {
+      "notions": 25,
+      "exemples": 72,
+      "fr": 70,
+      "en": 2
+    },
+    "maths": {
+      "notions": 33,
+      "exemples": 99,
+      "fr": 90,
+      "en": 9
+    },
+    "histoire": {
+      "notions": 22,
+      "exemples": 50,
+      "fr": 48,
+      "en": 2
+    },
+    "geographie": {
+      "notions": 11,
+      "exemples": 25,
+      "fr": 23,
+      "en": 2
+    },
+    "emc": {
+      "notions": 7,
+      "exemples": 15,
+      "fr": 15,
+      "en": 0
+    },
+    "svt": {
+      "notions": 12,
+      "exemples": 28,
+      "fr": 26,
+      "en": 2
+    },
+    "physique_chimie": {
+      "notions": 11,
+      "exemples": 32,
+      "fr": 30,
+      "en": 2
+    },
+    "technologie": {
+      "notions": 7,
+      "exemples": 17,
+      "fr": 17,
+      "en": 0
+    },
+    "anglais": {
+      "notions": 10,
+      "exemples": 28,
+      "fr": 23,
+      "en": 5
+    },
+    "espagnol": {
+      "notions": 4,
+      "exemples": 10,
+      "fr": 10,
+      "en": 0
+    },
+    "allemand": {
+      "notions": 3,
+      "exemples": 8,
+      "fr": 8,
+      "en": 0
+    },
+    "latin": {
+      "notions": 3,
+      "exemples": 6,
+      "fr": 6,
+      "en": 0
+    },
+    "arts": {
+      "notions": 3,
+      "exemples": 6,
+      "fr": 6,
+      "en": 0
+    },
+    "musique": {
+      "notions": 2,
+      "exemples": 5,
+      "fr": 5,
+      "en": 0
+    },
+    "eps": {
+      "notions": 3,
+      "exemples": 6,
+      "fr": 6,
+      "en": 0
+    },
+    "methodo": {
+      "notions": 7,
+      "exemples": 16,
+      "fr": 16,
+      "en": 0
+    },
+    "english_general": {
+      "notions": 4,
+      "exemples": 8,
+      "fr": 0,
+      "en": 8
+    },
+    "english_subjects": {
+      "notions": 20,
+      "exemples": 49,
+      "fr": 0,
+      "en": 49
+    },
+    "maths_plus": {
+      "notions": 9,
+      "exemples": 26,
+      "fr": 26,
+      "en": 0
+    },
+    "francais_plus": {
+      "notions": 8,
+      "exemples": 19,
+      "fr": 19,
+      "en": 0
+    },
+    "histgeo_plus": {
+      "notions": 8,
+      "exemples": 17,
+      "fr": 17,
+      "en": 0
+    },
+    "sciences_plus": {
+      "notions": 6,
+      "exemples": 14,
+      "fr": 14,
+      "en": 0
+    },
+    "quiz": {
+      "notions": 7,
+      "exemples": 7,
+      "fr": 5,
+      "en": 2
+    },
+    "english_plus": {
+      "notions": 10,
+      "exemples": 24,
+      "fr": 0,
+      "en": 24
+    },
+    "divers_plus": {
+      "notions": 9,
+      "exemples": 20,
+      "fr": 20,
+      "en": 0
+    },
+    "ia_moderne": {
+      "notions": 9,
+      "exemples": 23,
+      "fr": 20,
+      "en": 3
+    },
+    "brevet_3e": {
+      "notions": 7,
+      "exemples": 15,
+      "fr": 13,
+      "en": 2
+    },
+    "vie_ado": {
+      "notions": 9,
+      "exemples": 21,
+      "fr": 19,
+      "en": 2
+    },
+    "english_more": {
+      "notions": 11,
+      "exemples": 20,
+      "fr": 0,
+      "en": 20
+    },
+    "matieres_extra": {
+      "notions": 11,
+      "exemples": 23,
+      "fr": 21,
+      "en": 2
+    },
+    "identite_blockus": {
+      "notions": 2,
+      "exemples": 7,
+      "fr": 7,
+      "en": 0
+    },
+    "securite_ado": {
+      "notions": 2,
+      "exemples": 14,
+      "fr": 12,
+      "en": 2
+    },
+    "questions_directes": {
+      "notions": 2,
+      "exemples": 28,
+      "fr": 24,
+      "en": 4
+    },
+    "ton_pote": {
+      "notions": 5,
+      "exemples": 19,
+      "fr": 17,
+      "en": 2
+    },
+    "techno_mbot": {
+      "notions": 4,
+      "exemples": 12,
+      "fr": 12,
+      "en": 0
+    }
+  }
+}

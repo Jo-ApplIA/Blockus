@@ -1,0 +1,24 @@
+# Run #3 — Blockus Collégi'hein, modèle de production (GPU requis).
+# Base : Qwen2.5-7B-Instruct (Apache-2.0), choisie le 19/11/2026 : bien meilleure en
+# français que Mistral-7B-Instruct-v0.3 (docs/essais/bench_*.md), même base que le serveur. QLoRA 4 bits : tient sur une
+# T4 16 Go (Colab/Kaggle gratuit) — compter ~1 h pour 3 époques.
+base_model: Qwen/Qwen2.5-7B-Instruct
+output_dir: outputs/blockus-collegihein-7b-lora
+train_files: [data/curriculum_train.jsonl]
+eval_files: [data/curriculum_eval.jsonl]
+max_seq_len: 2048
+load_in_4bit: true
+gradient_checkpointing: true
+seed: 33
+lora:
+  r: 32
+  alpha: 64
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+train:
+  epochs: 3
+  batch_size: 2
+  grad_accum: 8
+  lr: 1.0e-4
+  warmup_ratio: 0.05
+  logging_steps: 5

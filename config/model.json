@@ -1,0 +1,35 @@
+{
+  "project": "blockus",
+  "updated": "2026-11-19",
+  "mode": "local — SANS API (aucun appel externe, aucune clé API)",
+  "baseModel": {
+    "repo": "Qwen/Qwen2.5-7B-Instruct",
+    "license": "Apache-2.0",
+    "params": "7B",
+    "huggingface": "https://hf.co/Qwen/Qwen2.5-7B-Instruct",
+    "gguf": "bartowski/Qwen2.5-7B-Instruct-GGUF (Qwen2.5-7B-Instruct-Q4_K_M.gguf)",
+    "ram": "~4,7 Go en GGUF q4_K_M — tourne sur le plan actuel (8 Go)",
+    "role": "défaut — meilleur en français (docs/essais/bench_*.md)"
+  },
+  "upgradeModel": {
+    "repo": "mistralai/Mistral-Nemo-Instruct-2407",
+    "license": "Apache-2.0",
+    "params": "12B",
+    "langs": "en, fr, de, es, it, pt, ru, zh, ja",
+    "huggingface": "https://hf.co/mistralai/Mistral-Nemo-Instruct-2407",
+    "gguf": "bartowski/Mistral-Nemo-Instruct-2407-GGUF",
+    "ram": "~7 Go en GGUF q4_K_M — PLUS INTELLIGENT, prévu pour les 20 Go de RAM cibles",
+    "role": "upgrade « plus intelligent » quand le service aura 20 Go ; testé le 19/11 : bon mais ~3 tokens/s sur 4 cœurs, trop lent pour l'instant"
+  },
+  "systemPrompt": "prompts/system.collegihein.md",
+  "deployment": "service Railway \"blockus\" (projet APPL'IA) — 8 Go dispos, objectif 20 Go (BLOCKUS_TARGET_RAM_GB=20)",
+  "previousModel": {
+    "repo": "mistralai/Mistral-7B-Instruct-v0.3",
+    "license": "Apache-2.0",
+    "params": "7B",
+    "huggingface": "https://hf.co/mistralai/Mistral-7B-Instruct-v0.3",
+    "gguf": "lmstudio-community/Mistral-7B-Instruct-v0.3-GGUF",
+    "ram": "~5 Go en GGUF q4_K_M — tourne sur le plan actuel (8 Go)",
+    "role": "ancien défaut (jusqu'au 18/11/2026) — français moyen, rôle system ignoré par llama-cpp-python"
+  }
+}

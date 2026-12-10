@@ -1,0 +1,190 @@
+{
+  "genere_le": "2026-11-15",
+  "generateur": "Appl'IA (primitives geometriques, grille 32x32)",
+  "licence": "CC0 - projet Appl'IA",
+  "codec": "aj_codec.py (blocs 8px, format relatif)",
+  "items": [
+    {
+      "file": "ampoule.aj",
+      "prompt": "une ampoule allumee",
+      "points": 205,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "arbre.aj",
+      "prompt": "un arbre vert au feuillage rond",
+      "points": 184,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "arc_en_ciel.aj",
+      "prompt": "un arc-en-ciel aux quatre couleurs",
+      "points": 216,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "atome.aj",
+      "prompt": "un atome avec des orbites",
+      "points": 201,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "ballon_foot.aj",
+      "prompt": "un ballon de football",
+      "points": 245,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "chat.aj",
+      "prompt": "un chat gris assis",
+      "points": 230,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "coeur.aj",
+      "prompt": "un grand coeur rouge",
+      "points": 250,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "crayon.aj",
+      "prompt": "un crayon jaune",
+      "points": 142,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "diamant.aj",
+      "prompt": "un diamant bleu",
+      "points": 224,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "drapeau_france.aj",
+      "prompt": "le drapeau francais sur un mat",
+      "points": 248,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "etoile.aj",
+      "prompt": "une etoile jaune a cinq branches",
+      "points": 243,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "fleur.aj",
+      "prompt": "une fleur rose avec un coeur jaune",
+      "points": 220,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "flocon.aj",
+      "prompt": "un flocon de neige bleu",
+      "points": 152,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "fusee.aj",
+      "prompt": "une fusee avec une flamme",
+      "points": 164,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "horloge.aj",
+      "prompt": "une horloge ronde",
+      "points": 245,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "livre.aj",
+      "prompt": "un livre ouvert bleu",
+      "points": 238,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "lune.aj",
+      "prompt": "un croissant de lune jaune",
+      "points": 160,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "maison.aj",
+      "prompt": "une maison avec un toit rouge et une porte",
+      "points": 241,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "note_musique.aj",
+      "prompt": "une note de musique noire",
+      "points": 81,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "nuage.aj",
+      "prompt": "un nuage gris clair",
+      "points": 220,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "poisson.aj",
+      "prompt": "un poisson orange",
+      "points": 174,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "pyramide.aj",
+      "prompt": "une pyramide egyptienne",
+      "points": 229,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "sapin.aj",
+      "prompt": "un sapin vert",
+      "points": 236,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "smiley.aj",
+      "prompt": "un smiley jaune content",
+      "points": 189,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "soleil.aj",
+      "prompt": "un soleil jaune avec des rayons",
+      "points": 199,
+      "source": "genere",
+      "licence": "CC0"
+    },
+    {
+      "file": "voiture.aj",
+      "prompt": "une voiture rouge",
+      "points": 227,
+      "source": "genere",
+      "licence": "CC0"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "project": "blockus",
+  "site": "blockus.appl-ia.fr",
+  "updated": "2026-12-02",
+  "mode": "local — sans API",
+  "features": {
+    "safeSystemPrompt": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "prompts/system.safe.md",
+        "prompts/system.safe.en.md"
+      ]
+    },
+    "personalityCollegihein": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push"
+    },
+    "resources20GB": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "file": "config/resources.json"
+    },
+    "localNoAPI": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "config/model.json",
+        "config/inference.json",
+        "training/"
+      ]
+    },
+    "trainingDatasetV1": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "data/sources.json",
+        "data/persona_examples.json"
+      ]
+    },
+    "trainingRun2": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "data/persona_examples.json",
+        "config/model.json",
+        "config/inference.json",
+        "training/config.lora.yaml",
+        "training/eval.py",
+        "training/serve_local.py",
+        "TRAINING_LOG.md"
+      ],
+      "note": "Objectifs run #2 : moins d'erreurs (refusal accuracy + perplexité), plus rapide (GGUF q4_K_M + tok/s), plus intelligent (48 exemples, LoRA r32, option Nemo-12B)"
+    },
+    "imageGenerationLocal": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "config/images.json",
+        "image/",
+        "data/image_prompt_examples.json",
+        "prompts/system.safe.md"
+      ],
+      "note": "Génération d'images 100 % locale, sans API (SD 1.5 sur 8 Go, SDXL prévu pour 20 Go). Safety checker + blocklist FR/EN actifs (public collégiens)."
+    },
+    "serveurAnthropicLocal": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/serve_local.py",
+        "Dockerfile",
+        "requirements.txt",
+        "config/inference.json"
+      ],
+      "note": "v2 du serveur local : /v1/messages compatible Anthropic (JSON + stream SSE) pour que le chat d'Appl'IA parle au modèle local via BLOCKUS_BASE_URL — toujours SANS API externe. Vitesse : cache KV réutilisé entre les tours, n_batch 512, modèle chargé en arrière-plan, /health pour Railway."
+    },
+    "traceActiviteChat": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [],
+      "note": "Côté Appl'IA (repo applia) : le chat affiche ce que Blockus fait en direct — 🧠 réflexion, 🔧 outils, 💾 mise à jour de la mémoire. Événements NDJSON : status, tool_use, memory_saved."
+    },
+    "modeAgentBlockus": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/agent.py",
+        "training/serve_local.py",
+        "training/test_agent.py",
+        "prompts/system.collegihein.md"
+      ],
+      "note": "v2.2 agentique : Blockus dit ce qu'il va faire, le fait avec des outils locaux (horloge, calcul, ÉcoleDirecte via le relais), puis redit le résultat à l'élève. Balises <outil:...> jamais visibles par l'élève. BLOCKUS_AGENT=0 pour désactiver ; ÉcoleDirecte s'active quand l'appli envoie le champ `ecoledirecte` de la requête."
+    }
+  }
+}
