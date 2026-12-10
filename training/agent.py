@@ -188,6 +188,10 @@ def _calcul(expression):
     if not expression or not EXPR_CALCUL_RE.match(expression):
         return "erreur : calcul invalide (chiffres et + - * / ( ) , . % seulement)"
     expr = expression.replace(",", ".").replace("%", "/100")
+    # Évite de produire des réponses gigantesques pour un simple calcul :
+    # les littéraux numériques sont limités à 64 chiffres.
+    if any(len(part) > 64 for part in re.findall(r"\\d+", expr)):
+        return "erreur : nombre trop long"
     try:
         arbre = ast.parse(expr, mode="eval")
         if sum(1 for _ in ast.walk(arbre)) > 80:
