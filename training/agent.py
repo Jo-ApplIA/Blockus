@@ -20,8 +20,10 @@ et ne quitte pas la mémoire du serveur.
 Ce module ne dépend ni de llama_cpp ni du réseau au chargement : il est testable
 sans modèle (training/test_agent.py).
 """
+import ast
 import html
 import json
+import math
 import os
 import re
 import urllib.parse
@@ -182,17 +184,43 @@ EXPR_CALCUL_RE = re.compile(r"^[0-9+\-*/().,%\s]{1,100}$")
 
 
 def _calcul(expression):
-    """Calcul sûr : chiffres et + - * / ( ) , . % uniquement, rien d'autre."""
+    """Calcul sûr : AST whitelisté, sans eval ni accès aux objets Python."""
     if not expression or not EXPR_CALCUL_RE.match(expression):
         return "erreur : calcul invalide (chiffres et + - * / ( ) , . % seulement)"
     expr = expression.replace(",", ".").replace("%", "/100")
     try:
-        valeur = eval(expr, {"__builtins__": None}, {})  # noqa: S307 (liste blanche stricte ci-dessus)
+        arbre = ast.parse(expr, mode="eval")
+        if sum(1 for _ in ast.walk(arbre)) > 80:
+            return "erreur : calcul trop complexe"
+
+        def evaluer(noeud):
+            if isinstance(noeud, ast.Expression):
+                return evaluer(noeud.body)
+            if isinstance(noeud, ast.Constant) and isinstance(noeud.value, (int, float)) and not isinstance(noeud.value, bool):
+                return noeud.value
+            if isinstance(noeud, ast.UnaryOp) and isinstance(noeud.op, (ast.UAdd, ast.USub)):
+                valeur = evaluer(noeud.operand)
+                return valeur if isinstance(noeud.op, ast.UAdd) else -valeur
+            if isinstance(noeud, ast.BinOp) and type(noeud.op) in (ast.Add, ast.Sub, ast.Mult, ast.Div):
+                gauche, droite = evaluer(noeud.left), evaluer(noeud.right)
+                if isinstance(noeud.op, ast.Add):
+                    return gauche + droite
+                if isinstance(noeud.op, ast.Sub):
+                    return gauche - droite
+                if isinstance(noeud.op, ast.Mult):
+                    return gauche * droite
+                return gauche / droite
+            return (_ for _ in ()).throw(ValueError("opération interdite"))
+
+        valeur = evaluer(arbre)
+        if isinstance(valeur, (int, float)):
+            if abs(valeur) > 1e100 or (isinstance(valeur, float) and not math.isfinite(valeur)):
+                return "erreur : résultat trop grand"
+            if isinstance(valeur, float) and valeur.is_integer():
+                valeur = int(valeur)
+        return f"{expression.strip()} = {valeur}"
     except Exception:
         return "erreur : calcul impossible"
-    if isinstance(valeur, float) and valeur.is_integer():
-        valeur = int(valeur)
-    return f"{expression.strip()} = {valeur}"
 
 
 def _horloge(_argument=None):

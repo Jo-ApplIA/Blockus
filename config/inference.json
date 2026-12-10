@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-10",
-  "goal": "plus rapide : cache KV réutilisé entre les tours (cache_prompt), batch élevé, streaming token par token",
+  "goal": "plus robuste et rapide : contexte borné, batch élevé, streaming token par token, échauffement au démarrage",
   "quantization": "q4_K_M (GGUF) — bon compromis vitesse / qualité ; q5_K_M si 20 Go dispo et marge de vitesse acceptée",
   "context": {
     "n_ctx": 4096,
@@ -16,7 +16,7 @@
   "performance": {
     "n_threads": "all cores (surchargable via BLOCKUS_THREADS)",
     "n_batch": 512,
-    "cache_prompt": true,
+    "cache_prompt": false,
     "flash_attention": true,
     "n_gpu_layers": 0
   },
@@ -28,5 +28,5 @@
     "rechercheWeb": "outil agent <outil:web:requête> (training/agent.py) : DuckDuckGo HTML gratuit, sans clé, sans base de données ; BLOCKUS_WEB=0 pour désactiver"
   },
   "ramTargetGB": 20,
-  "note": "Railway (8 vCPU / 8 Go) : Mistral-7B q4_K_M ≈ 4,4 Go → confortable. Volume /data + HF_HOME=/data/hf pour ne télécharger le modèle qu'une seule fois. Avec 20 Go : Nemo-12B q4_K_M ≈ 7 Go, ou 7B en q8 pour moins d'erreurs."
+  "note": "Le serveur n'active pas de LlamaCache persistant par défaut : des tests précédents montraient une hausse mémoire. Le préchauffage au démarrage réduit la latence du premier appel ; les entrées sont bornées pour éviter les dépassements de contexte."
 }
