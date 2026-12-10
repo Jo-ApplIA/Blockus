@@ -112,3 +112,9 @@ Préparé pour le run #3c (Qwen2.5-7B, GPU), d'après les 3 faiblesses notées a
 - `qt.francais_impeccable` : dialogues où Collégi'hein écrit impératifs et négations corrects (« Essaie », « N'hésite pas », « Va-y », « Ne t'inquiète pas ») — cible les fautes « Essaies » / « Ne hésite pas ».
 - Note : les JSONL + stats du dépôt sont régénérés par la cellule dataset du notebook Colab au lancement du run (ou `python training/curriculum/build_curriculum.py` en local) ; les fichiers commités data/curriculum_*.jsonl datent de la v1.7.
 - Après le run #3c : compléter le tableau (eval loss, QCM, relance, langue, sécurité avec `--garde`) et refaire `training/test_api.py` + `training/essai_matieres.py` sur le 7B fine-tuné.
+
+## Persona « Assistant IA » + recherche web gratuite (10/12/2026)
+- `prompts/system.assistant.md` : Blockus s'ouvre à tout (assistant général, façon ChatGPT/Claude) mais garde la **méthode Collégi'hein** sur les devoirs : encouragement + indice/méthode + vérification des tentatives, jamais la réponse finale d'un coup (relais côté serveur avec `garde_securite.note_exercice`). Blockus appartient désormais à Joseph (projet perso) : l'identité du prompt assistant le dit.
+- `training/agent.py` : outil `<outil:web:requête>` — DuckDuckGo HTML (gratuit, sans clé), 4 résultats max, cache RAM 60 requêtes, `BLOCKUS_WEB=0` pour couper. `regle_agent()` cite l'outil ; nouveaux tests sans réseau dans `training/test_agent.py`.
+- `training/serve_local.py` v2.3 : persona choisie par `BLOCKUS_PERSONA` (collegihein défaut, assistant, off), `BLOCKUS_SYSTEM_PROMPT` reste prioritaire.
+- Stratégie données : zéro database (RAM + fichiers JSON statiques + balises mémoire) ; doc `docs/RECHERCHE_WEB_ET_DONNEES.md`.

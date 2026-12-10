@@ -8,6 +8,7 @@ l'élève (filtrées du flux et retirées du texte final).
 Protocole (balises émises par le modèle dans son texte) :
     <outil:horloge>          → date et heure (Europe/Paris, repli UTC)
     <outil:calcul:2+3*4>     → calcul sûr (liste blanche stricte)
+    <outil:web:requête>      → recherche web gratuite (DuckDuckGo, sans clé ni base de données)
     <outil:ed_devoirs>       → devoirs ÉcoleDirecte (via le relais)
     <outil:ed_notes>         → dernières notes ÉcoleDirecte
     <outil:ed_cours:14>      → emploi du temps des jours à venir (défaut 14)
@@ -19,8 +20,11 @@ et ne quitte pas la mémoire du serveur.
 Ce module ne dépend ni de llama_cpp ni du réseau au chargement : il est testable
 sans modèle (training/test_agent.py).
 """
+import html
 import json
+import os
 import re
+import urllib.parse
 import urllib.request
 
 TAG_RE = re.compile(r"<outil:([a-z_0-9]{1,30})(?::([^<>]{1,200}))?>")
@@ -31,6 +35,70 @@ LONGUEUR_MAX_BALISE = 260
 DELAI_RELAIS = 25
 MAX_CAR_RESULTAT = 700
 MESSAGE_ED_HORS_LIGNE = "ÉcoleDirecte n'est pas branché pour le moment."
+
+# ── Recherche web gratuite (sans clé API, sans base de données) ─────────────
+# Source : DuckDuckGo (html.duckduckgo.com/html). Pas de clé, pas de compte,
+# pas d'index local : Blockus interroge le web à la demande. Les 60 dernières
+# requêtes sont gardées en RAM (processus local) pour éviter les doublons.
+AGENT_WEB = "Mozilla/5.0 (compatible; Blockus/2.3; +https://appl-ia.fr)"
+DELAI_WEB = 10
+MAX_WEB_RESULTATS = 4
+_WEB_CACHE = {}
+_WEB_CACHE_MAX = 60
+MESSAGE_WEB_HORS_LIGNE = (
+    "erreur : la recherche web est momentanément indisponible. "
+    "Réponds avec tes connaissances, en précisant ton incertitude."
+)
+
+
+def _nettoyer_html(morceau):
+    """Retire les balises HTML et décode les entités (&amp; → &)."""
+    texte = re.sub(r"<[^>]+>", "", morceau or "")
+    return html.unescape(texte).strip()
+
+
+def _lien_reel(url):
+    """DuckDuckGo renvoie des redirections /l/?uddg=... : on extrait l'URL réelle."""
+    m = re.search(r"[?&]uddg=([^&]+)", url or "")
+    if m:
+        return urllib.parse.unquote(m.group(1))
+    return url or ""
+
+
+def _recherche_web(requete):
+    """Recherche web GRATUITE, sans clé API et sans base de données (DuckDuckGo).
+    Retourne quelques résultats « titre — URL », jamais une page entière."""
+    q = (requete or "").strip()[:200]
+    if not q:
+        return "erreur : requête de recherche vide"
+    if os.getenv("BLOCKUS_WEB", "1") == "0":
+        return "erreur : recherche web désactivée (BLOCKUS_WEB=0)"
+    if q in _WEB_CACHE:
+        return _WEB_CACHE[q]
+    url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(q)
+    try:
+        requete_http = urllib.request.Request(url, headers={"User-Agent": AGENT_WEB})
+        with urllib.request.urlopen(requete_http, timeout=DELAI_WEB) as reponse:
+            page = reponse.read().decode("utf-8", "replace")
+    except Exception as e:  # noqa: BLE001 - le modèle reçoit un message court
+        print("[agent] web indisponible :", type(e).__name__, flush=True)
+        return MESSAGE_WEB_HORS_LIGNE
+    resultats = []
+    for m in re.finditer(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', page, re.S):
+        titre = _nettoyer_html(m.group(2))
+        lien = _lien_reel(m.group(1))
+        if titre and lien.startswith("http"):
+            resultats.append("- " + titre[:120] + " — " + lien[:200])
+        if len(resultats) >= MAX_WEB_RESULTATS:
+            break
+    if not resultats:
+        return ("aucun résultat web — réponds avec tes connaissances "
+                "et dis que tu n'as pas pu vérifier en ligne.")
+    texte = "Recherche web (« " + q + " ») :\n" + "\n".join(resultats)
+    if len(_WEB_CACHE) >= _WEB_CACHE_MAX:
+        _WEB_CACHE.pop(next(iter(_WEB_CACHE)))
+    _WEB_CACHE[q] = texte[:MAX_CAR_RESULTAT]
+    return _WEB_CACHE[q]
 
 FETCH_ED = {
     "ed_devoirs": "fetch_homework",
@@ -236,6 +304,8 @@ def executer_outil(nom, argument="", ecoledirecte=None):
             return _horloge()
         if nom == "calcul":
             return _calcul(argument)
+        if nom == "web":
+            return _recherche_web(argument)
         if nom in FETCH_ED:
             return _ecole(nom, argument, ecoledirecte)
     except Exception:  # noqa: BLE001
@@ -252,6 +322,7 @@ def regle_agent():
         "(tutoiement) : « Je regarde tes devoirs sur ÉcoleDirecte, deux secondes ! »\n"
         "2. Émets la balise de l'outil, seule sur sa ligne, sans rien inventer autour :\n"
         "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact, chiffres et + - * / ( ) seulement) ;\n"
+        "   <outil:web: requête> (recherche web : info récente, datée, ou dont tu n'es pas sûr — redise ensuite ce que tu as trouvé) ;\n"
         "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps des prochains jours).\n"
         "3. Quand tu reçois « RÉSULTATS DE TES OUTILS », redise en une phrase ce que tu as trouvé, "
         "puis réponds à l'élève en t'appuyant sur ces résultats : ils font autorité, ne les invente pas.\n"
