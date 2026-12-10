@@ -161,4 +161,4 @@ def test_regle_agent_cite_six_outils():
 
 def test_web_query_normalization():
     import agent
-    assert agent.re.sub(r"\\s+", " ", "  bonjour   monde  ".strip()) == "bonjour monde"
+    assert agent.re.sub(r"\s+", " ", "  bonjour   monde  ".strip()) == "bonjour monde"
