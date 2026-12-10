@@ -134,6 +134,19 @@
         "docs/RECHERCHE_WEB_ET_DONNEES.md"
       ],
       "note": "Outil agent <outil:web:requête> : recherche web gratuite (DuckDuckGo HTML), sans clé API, sans base de données, cache RAM court (60 requêtes). BLOCKUS_WEB=0 pour désactiver. Stratégie : zéro database, recherche web d'abord."
+    },
+    "battleBenchmark": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "bench/battle_cases.json",
+        "bench/run.py",
+        "bench/README.md",
+        "bench/test_battle.py"
+      ],
+      "note": "Battle Arena locale : prompts identiques, critères transparents, classement score puis latence. Aucun fournisseur externe appelé automatiquement."
     }
   }
 }
