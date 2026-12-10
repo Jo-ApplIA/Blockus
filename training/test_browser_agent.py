@@ -12,11 +12,12 @@ def test_policy_requires_allowlist():
     assert not p.url_allowed("file:///tmp/x")
 
 def test_sensitive_field_is_rejected():
-    class L:
-        first=None
+    class First:
         def get_attribute(self,k): return {"type":"password","name":"password"}.get(k)
+    class Locator:
+        first=First()
     class P:
-        def locator(self,s): return L()
+        def locator(self,s): return Locator()
     try:
         browser_agent.assert_field_safe(P(),"#password")
         assert False
