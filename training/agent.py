@@ -73,7 +73,7 @@ def _lien_reel(url):
 def _recherche_web(requete):
     """Recherche web GRATUITE, sans clé API et sans base de données (DuckDuckGo).
     Retourne quelques résultats « titre — URL », jamais une page entière."""
-    q = re.sub(r"\\s+", " ", (requete or "").strip())[:200]
+    q = re.sub(r"\s+", " ", (requete or "").strip())[:200]
     if not q:
         return "erreur : requête de recherche vide"
     if os.getenv("BLOCKUS_WEB", "1") == "0":
