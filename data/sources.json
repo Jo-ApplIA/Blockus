@@ -1,0 +1,58 @@
+{
+  "updated": "2026-11-12",
+  "regle": "Uniquement des sources ouvertes / domaine public, avec attribution. Jamais de contenu protégé (Larousse, Robert...), jamais de données personnelles.",
+  "sources": [
+    {
+      "name": "Exemples persona Blockus (originaux Appl'IA)",
+      "path": "data/persona_examples.json",
+      "license": "© Appl'IA — usage interne, contenu original",
+      "usage": "instruction tuning (chat Collégi'hein)"
+    },
+    {
+      "name": "NTX v1 (format Aya, multilingue dont fr)",
+      "repo": "tellarin-ai/ntx_llm_instructions",
+      "license": "CC BY-SA 4.0",
+      "link": "https://hf.co/datasets/tellarin-ai/ntx_llm_instructions",
+      "usage": "instruction tuning — filtrer language=fr, attribuer"
+    },
+    {
+      "name": "French-PD-Books (livres français du domaine public)",
+      "repo": "PleIAs/French-PD-Books",
+      "license": "domaine public (CC0) — vérifier la card",
+      "link": "https://hf.co/datasets/PleIAs/French-PD-Books",
+      "usage": "corpus LM français"
+    },
+    {
+      "name": "French-PD-Newspapers (presse française du domaine public)",
+      "repo": "PleIAs/French-PD-Newspapers",
+      "license": "domaine public (CC0) — vérifier la card",
+      "link": "https://hf.co/datasets/PleIAs/French-PD-Newspapers",
+      "usage": "corpus LM français"
+    },
+    {
+      "name": "MT-Bench-French (évaluation)",
+      "repo": "bofenghuang/mt-bench-french",
+      "license": "Apache-2.0",
+      "link": "https://hf.co/datasets/bofenghuang/mt-bench-french",
+      "usage": "évaluation du modèle fine-tuné"
+    },
+    {
+      "name": "Wiktionnaire (wiktextract JSONL)",
+      "link": "https://kaikki.org/frwiktionary/rawdata.html",
+      "license": "CC BY-SA",
+      "usage": "lexique FR (mots + définitions) avec attribution"
+    },
+    {
+      "name": "Lexique",
+      "link": "https://www.lexique.org/",
+      "license": "CC BY-SA 4.0",
+      "usage": "fréquences et propriétés lexicales FR"
+    },
+    {
+      "name": "Dicollecte / Grammalecte",
+      "link": "https://grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip",
+      "license": "MPL 2.0",
+      "usage": "formes fléchies FR"
+    }
+  ]
+}
