@@ -1,7 +1,7 @@
 {
   "project": "blockus",
   "site": "blockus.appl-ia.fr",
-  "updated": "2026-12-02",
+  "updated": "2026-12-10",
   "mode": "local — sans API",
   "features": {
     "safeSystemPrompt": {
@@ -110,6 +110,30 @@
         "prompts/system.collegihein.md"
       ],
       "note": "v2.2 agentique : Blockus dit ce qu'il va faire, le fait avec des outils locaux (horloge, calcul, ÉcoleDirecte via le relais), puis redit le résultat à l'élève. Balises <outil:...> jamais visibles par l'élève. BLOCKUS_AGENT=0 pour désactiver ; ÉcoleDirecte s'active quand l'appli envoie le champ `ecoledirecte` de la requête."
+    },
+    "assistantIAPrompt": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "prompts/system.assistant.md",
+        "training/serve_local.py",
+        "README.md"
+      ],
+      "note": "Persona « Assistant IA » (BLOCKUS_PERSONA=assistant) : Blockus répond comme un assistant IA général (même famille que ChatGPT/Claude) et applique la méthode Collégi'hein dès qu'on lui demande un devoir (il guide, jamais la réponse finale d'un coup). Défaut inchangé : collegihein. Blockus appartient désormais à Joseph (projet perso)."
+    },
+    "webSearchGratuite": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/agent.py",
+        "training/test_agent.py",
+        "docs/RECHERCHE_WEB_ET_DONNEES.md"
+      ],
+      "note": "Outil agent <outil:web:requête> : recherche web gratuite (DuckDuckGo HTML), sans clé API, sans base de données, cache RAM court (60 requêtes). BLOCKUS_WEB=0 pour désactiver. Stratégie : zéro database, recherche web d'abord."
     }
   }
 }

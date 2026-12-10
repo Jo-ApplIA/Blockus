@@ -122,3 +122,29 @@ def test_regle_agent_cite_les_cinq_outils():
     for outil in ("horloge", "calcul", "ed_devoirs", "ed_notes", "ed_cours"):
         assert outil in regle
     assert "RÉSULTATS DE TES OUTILS" in regle
+
+# ── outil web (recherche gratuite, sans clé, sans base de données) ──────────
+
+def test_web_requete_vide():
+    assert agent.executer_outil("web", "   ").startswith("erreur")
+
+
+def test_web_desactive_par_env(monkeypatch):
+    monkeypatch.setenv("BLOCKUS_WEB", "0")
+    assert "désactivée" in agent.executer_outil("web", "capitale du Japon")
+
+
+def test_nettoyer_html():
+    assert agent._nettoyer_html("<b>La Tour Eiffel</b> &amp; suite") == "La Tour Eiffel & suite"
+
+
+def test_lien_reel_extrait_l_url_duckduckgo():
+    redirection = "//duckduckgo.com/l/?uddg=https%3A%2F%2Ffr.wikipedia.org%2Fwiki%2FEurope&rut=abc"
+    assert agent._lien_reel(redirection) == "https://fr.wikipedia.org/wiki/Europe"
+    assert agent._lien_reel("https://exemple.fr/page") == "https://exemple.fr/page"
+
+
+def test_regle_agent_cite_six_outils():
+    regle = agent.regle_agent()
+    for outil in ("horloge", "calcul", "web", "ed_devoirs", "ed_notes", "ed_cours"):
+        assert outil in regle

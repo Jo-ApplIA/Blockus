@@ -1,6 +1,6 @@
 # Blockus
 
-**Blockus** est l'**IA générative** d'Appl'IA (appl-ia.fr) : un modèle de langage, de la même famille technologique que Claude (Anthropic) ou ChatGPT (OpenAI), mais plus petit et 100 % local — site prévu : **appl-ia.fr**.
+**Blockus** est l'**IA générative** de Joseph (fondateur d'Appl'IA, appl-ia.fr) : un modèle de langage, de la même famille technologique que Claude (Anthropic) ou ChatGPT (OpenAI), mais plus petit et 100 % local — site prévu : **appl-ia.fr**.
 
 ## Arborescence
 - `prompts/system.collegihein.md` : **prompt par défaut du serveur** (Collégi'hein, ton « pote », court). `BLOCKUS_PERSONA=collegihein` (défaut) garde l'identité Collégi'hein même si l'appli envoie son propre prompt ; `BLOCKUS_SYSTEM_PROMPT=prompts/system.safe.md` pour revenir à l'ancien.
@@ -34,3 +34,8 @@ Branche dédiée -> pull request -> merge. Pas de push direct sur `main` (sauf b
 - **Railway** : `Dockerfile` + `requirements.txt` à la racine. Volume conseillé : monter `/data`
   et mettre `HF_HOME=/data/hf` pour ne télécharger le GGUF qu'une seule fois.
 - **Trace d'activité** (repo applia) : le chat affiche en direct 🧠 réflexion, 🔧 outils, 💾 mémoire.
+
+## Persona « Assistant IA » + recherche web gratuite (bêta, 2026-12-10)
+- `prompts/system.assistant.md` + `BLOCKUS_PERSONA=assistant` : Blockus devient un assistant IA général (même famille que ChatGPT ou Claude) ; dès qu'on lui demande un devoir, il applique la **méthode Collégi'hein** (il guide, donne des indices, ne livre jamais la réponse finale d'un coup).
+- Nouveau outil agent `<outil:web:requête>` : **recherche web gratuite** (DuckDuckGo HTML), sans clé API, **sans base de données** (petit cache RAM de 60 requêtes). `BLOCKUS_WEB=0` pour désactiver.
+- Stratégie données : **zéro database** — historique en RAM par requête, mémoire via balises `<memory:...>`, fiches = JSON statique. Si un jour il faut une vraie base : APIs gratuites (Supabase, Neon, Upstash, Turso). Voir `docs/RECHERCHE_WEB_ET_DONNEES.md`.

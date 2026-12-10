@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.2 « agentique ».
+# serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.3 « agentique » + assistant IA + web.
 #
 # Nouveautés v2 (2026-11-13) :
 #   - API compatible Anthropic : POST /v1/messages (JSON ou stream SSE) — l'appli
@@ -30,6 +30,16 @@
 #   - Variables : BLOCKUS_AGENT=0 pour désactiver, BLOCKUS_AGENT_TURNS
 #     (défaut 2 : nb max de tours d'outils après la 1re génération).
 #
+# Nouveautés v2.3 (2026-12-10) — persona « Assistant IA » + recherche web gratuite :
+#   - BLOCKUS_PERSONA=assistant → prompts/system.assistant.md : Blockus devient un
+#     assistant IA général (même famille que ChatGPT/Claude), l'IA de Joseph ;
+#     dès qu'on lui demande un devoir, il applique la méthode Collégi'hein (il
+#     guide, il ne donne JAMAIS la réponse finale d'un coup). Défaut inchangé :
+#     collegihein.
+#   - Nouveau outil agent <outil:web:requête> (training/agent.py) : recherche web
+#     GRATUITE (DuckDuckGo HTML), sans clé API, sans base de données, petit cache
+#     RAM. BLOCKUS_WEB=0 pour la désactiver.
+#
 # Usage : python training/serve_local.py   → écoute sur 0.0.0.0:$PORT (défaut 8080)
 # Modèle par défaut (depuis le 19/11/2026) : Qwen2.5-7B-Instruct q4_K_M (Apache-2.0,
 #   ~4,7 Go), bien meilleur en français que Mistral-7B v0.3 (docs/essais/bench_*.md).
@@ -45,7 +55,8 @@
 #             BLOCKUS_FICHES=0 pour désactiver les fiches de cours (training/fiches.py),
 #             BLOCKUS_N_CTX (contexte, défaut config/inference.json),
 #             BLOCKUS_GARDE=0 pour désactiver la barrière de sécurité
-#             (training/garde_securite.py, activée par défaut).
+#             (training/garde_securite.py, activée par défaut),
+#             BLOCKUS_WEB=0 pour désactiver la recherche web gratuite (agent).
 
 import hmac
 import json
@@ -68,13 +79,25 @@ GARDE_OFF = os.getenv("BLOCKUS_GARDE", "1") == "0"
 AGENT_ON = os.getenv("BLOCKUS_AGENT", "1") != "0"
 AGENT_TURNS = max(0, int(os.getenv("BLOCKUS_AGENT_TURNS", "2") or 0))
 INFER = json.loads((ROOT / "config" / "inference.json").read_text(encoding="utf-8"))
-# Prompt par défaut : Collégi'hein (court, ton « pote », identité forte).
-# BLOCKUS_SYSTEM_PROMPT=prompts/system.safe.md pour revenir à l'ancien prompt.
-SYSTEM = (ROOT / os.getenv("BLOCKUS_SYSTEM_PROMPT", "prompts/system.collegihein.md")).read_text(encoding="utf-8")
-# BLOCKUS_PERSONA=collegihein (défaut) : l'identité et le ton Collégi'hein passent
-# TOUJOURS en premier, même si l'appli envoie son propre prompt système (qui est
-# alors ajouté comme contexte). BLOCKUS_PERSONA=off : le prompt de l'appli remplace tout.
-PERSONA_ON = os.getenv("BLOCKUS_PERSONA", "collegihein").lower() != "off"
+# Prompt par défaut : selon la persona (BLOCKUS_PERSONA) :
+#   collegihein (défaut) → prompts/system.collegihein.md (ton « pote », identité forte)
+#   assistant            → prompts/system.assistant.md (assistant IA général de
+#                          Joseph, méthode Collégi'hein sur les devoirs)
+# BLOCKUS_SYSTEM_PROMPT=prompts/system.safe.md pour forcer un prompt précis.
+_PROMPTS_PERSONA = {
+    "collegihein": "prompts/system.collegihein.md",
+    "assistant": "prompts/system.assistant.md",
+}
+PERSONA = os.getenv("BLOCKUS_PERSONA", "collegihein").strip().lower()
+if "BLOCKUS_SYSTEM_PROMPT" in os.environ:
+    _FICHIER_PROMPT = os.environ["BLOCKUS_SYSTEM_PROMPT"]
+else:
+    _FICHIER_PROMPT = _PROMPTS_PERSONA.get(PERSONA, _PROMPTS_PERSONA["collegihein"])
+SYSTEM = (ROOT / _FICHIER_PROMPT).read_text(encoding="utf-8")
+# La persona (identité + ton) passe TOUJOURS en premier, même si l'appli envoie
+# son propre prompt système (qui est alors ajouté comme contexte).
+# BLOCKUS_PERSONA=off : le prompt de l'appli remplace tout.
+PERSONA_ON = PERSONA != "off"
 MODEL_GGUF = os.getenv("BLOCKUS_GGUF_REPO", "bartowski/Qwen2.5-7B-Instruct-GGUF")
 MODEL_FILE = os.getenv("BLOCKUS_GGUF_FILE", "Qwen2.5-7B-Instruct-Q4_K_M.gguf")
 MODEL_PATH = os.getenv("BLOCKUS_GGUF_PATH", "").strip()
@@ -468,7 +491,7 @@ def _handle_api_chat(handler, body):
 
 
 class H(BaseHTTPRequestHandler):
-    server_version = "Blockus/2.2"
+    server_version = "Blockus/2.3"
 
     def _auth_ok(self):
         if not AUTH_TOKEN:
@@ -530,5 +553,5 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "8080"))
-    print(f"Blockus v2.2 (local, sans API, agentique) prêt sur http://0.0.0.0:{port} — /v1/messages, /api/chat, /health", flush=True)
+    print(f"Blockus v2.3 (local, sans clé API, agentique, persona + web) prêt sur http://0.0.0.0:{port} — /v1/messages, /api/chat, /health", flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

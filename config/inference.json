@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-13",
+  "updated": "2026-12-10",
   "goal": "plus rapide : cache KV réutilisé entre les tours (cache_prompt), batch élevé, streaming token par token",
   "quantization": "q4_K_M (GGUF) — bon compromis vitesse / qualité ; q5_K_M si 20 Go dispo et marge de vitesse acceptée",
   "context": {
@@ -24,7 +24,8 @@
     "fichier": "training/serve_local.py",
     "api": "/v1/messages compatible Anthropic (JSON + stream SSE), /api/chat (legacy), /health",
     "auth": "BLOCKUS_AUTH_TOKEN attendu dans x-api-key ou Authorization Bearer (optionnel en local)",
-    "memoire": "balises <memory:...> émises par le modèle, extraites par Appl'IA → page /memory"
+    "memoire": "balises <memory:...> émises par le modèle, extraites par Appl'IA → page /memory",
+    "rechercheWeb": "outil agent <outil:web:requête> (training/agent.py) : DuckDuckGo HTML gratuit, sans clé, sans base de données ; BLOCKUS_WEB=0 pour désactiver"
   },
   "ramTargetGB": 20,
   "note": "Railway (8 vCPU / 8 Go) : Mistral-7B q4_K_M ≈ 4,4 Go → confortable. Volume /data + HF_HOME=/data/hf pour ne télécharger le modèle qu'une seule fois. Avec 20 Go : Nemo-12B q4_K_M ≈ 7 Go, ou 7B en q8 pour moins d'erreurs."
