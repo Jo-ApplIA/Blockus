@@ -27,12 +27,18 @@ on:
     paths:
       - local/blockus_windows.py
       - training/serve_local.py
+      - Dockerfile
+      - requirements.txt
+      - training/test_browser_agent.py
+      - training/browser_agent.py
+      - training/agent.py
       - training/garde_securite.py
       - training/fiches.py
       - data/fiches.json
       - web/**
       - prompts/**
       - config/**
+      - bench/**
       - .github/workflows/blockus-windows-exe.yml
   workflow_dispatch:
 
