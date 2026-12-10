@@ -1,0 +1,124 @@
+"""test_agent.py — tests du mode agentique de Blockus (sans modèle, sans réseau).
+
+Lancer : python -m pytest training/test_agent.py -v
+"""
+import sys
+import pathlib
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import agent  # noqa: E402
+
+
+# ── nettoyer ────────────────────────────────────────────────────────────────
+
+def test_nettoyer_retire_les_balises_outil():
+    brut = "Je regarde ça !\n<outil:ed_devoirs>\n\n\nVoilà ce que je trouve."
+    propre = agent.nettoyer(brut)
+    assert "outil:" not in propre
+    assert "\n\n\n" not in propre
+    assert propre.startswith("Je regarde ça !")
+    assert propre.endswith("Voilà ce que je trouve.")
+
+
+def test_nettoyer_retire_une_balise_inachevee_en_fin():
+    assert agent.nettoyer("Réponse <outil:ed_de") == "Réponse"
+
+
+def test_nettoyer_garde_le_texte_normal_et_les_balises_memory():
+    texte = "Salut ! <memory:Il aime les maths>"
+    assert agent.nettoyer(texte) == texte
+
+
+# ── analyser ────────────────────────────────────────────────────────────────
+
+def test_analyser_trouve_nom_et_argument():
+    appels = agent.analyser("ok\n<outil:calcul:(2+3)*4>\n<outil:horloge>")
+    assert appels == [("calcul", "(2+3)*4"), ("horloge", "")]
+
+
+def test_analyser_deduplique_et_garde_l_ordre():
+    appels = agent.analyser("<outil:horloge><outil:calcul:1+1><outil:horloge>")
+    assert appels == [("horloge", ""), ("calcul", "1+1")]
+
+
+def test_analyser_ignore_les_balises_trop_longues():
+    assert agent.analyser("<outil:" + "a" * 300 + ">") == []
+
+
+# ── FiltreBalises ───────────────────────────────────────────────────────────
+
+def _filtrer(morceaux):
+    sortis = []
+    filtre = agent.FiltreBalises(sortis.append)
+    for m in morceaux:
+        filtre.ajouter(m)
+    filtre.finir()
+    return "".join(sortis)
+
+
+def test_filtre_supprime_une_balise_en_un_morceau():
+    assert _filtrer(["Salut <outil:horloge> toi !"]) == "Salut  toi !"
+
+
+def test_filtre_supprime_une_balise_a_cheval_sur_plusieurs_morceaux():
+    assert _filtrer(["Sa", "lut <ou", "til:ed_d", "evoirs> ok"]) == "Salut  ok"
+
+
+def test_filtre_laisse_passer_un_faux_positif():
+    assert _filtrer(["a < b et <outil x>"]) == "a < b et <outil x>"
+
+
+def test_filtre_termine_par_un_faux_positif_inacheve():
+    assert _filtrer(["fin <outil:"]) == "fin <outil:"
+
+
+def test_filtre_texte_sans_balise():
+    assert _filtrer(["Bonjour", " ! "]) == "Bonjour ! "
+
+
+# ── outils ──────────────────────────────────────────────────────────────────
+
+def test_calcul_simple_et_priorites():
+    assert agent.executer_outil("calcul", "2+3*4") == "2+3*4 = 14"
+    assert agent.executer_outil("calcul", "(2+3)*4") == "(2+3)*4 = 20"
+    assert agent.executer_outil("calcul", "10/4") == "10/4 = 2.5"
+    assert agent.executer_outil("calcul", "50%") == "50% = 0.5"
+
+
+def test_calcul_refuse_le_code():
+    assert agent.executer_outil("calcul", "__import__('os')").startswith("erreur")
+    assert agent.executer_outil("calcul", "os.system('ls')").startswith("erreur")
+
+
+def test_outil_inconnu():
+    assert agent.executer_outil("pseudo_outil").startswith("erreur")
+
+
+def test_ecoledirecte_sans_config_ne_plante_pas():
+    assert agent.executer_outil("ed_devoirs") == agent.MESSAGE_ED_HORS_LIGNE
+    assert agent.executer_outil("ed_devoirs", "", {"relais_url": ""}) == agent.MESSAGE_ED_HORS_LIGNE
+
+
+def test_formater_devoirs():
+    data = [
+        {"subject": "Maths", "description": "Exercices 12 et 13 p. 84", "due_date": "2026-12-04", "done": False},
+        {"subject": "Anglais", "description": "", "due_date": "2026-12-05", "done": True},
+    ]
+    texte = agent._formater("ed_devoirs", data)
+    assert "Devoirs à faire" in texte
+    assert "Maths" in texte and "Exercices 12" in texte
+    assert "(fait)" in texte
+
+
+def test_formater_liste_vide():
+    assert "rien à afficher" in agent._formater("ed_notes", [])
+
+
+# ── règle de prompt ─────────────────────────────────────────────────────────
+
+def test_regle_agent_cite_les_cinq_outils():
+    regle = agent.regle_agent()
+    for outil in ("horloge", "calcul", "ed_devoirs", "ed_notes", "ed_cours"):
+        assert outil in regle
+    assert "RÉSULTATS DE TES OUTILS" in regle

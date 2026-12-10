@@ -1,0 +1,534 @@
+#!/usr/bin/env python3
+# serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.2 « agentique ».
+#
+# Nouveautés v2 (2026-11-13) :
+#   - API compatible Anthropic : POST /v1/messages (JSON ou stream SSE) — l'appli
+#     Appl'IA peut donc parler au modèle local via BLOCKUS_BASE_URL.
+#   - Ancienne route POST /api/chat conservée (compatibilité).
+#   - VITESSE :
+#       * (cache_prompt retiré : non supporté par create_chat_completion,
+#         causait un TypeError — cf. incident du 13/11) ;
+#       * n_batch=512 (débit d'ingestion plus élevé) ;
+#       * ThreadingHTTPServer → les requêtes font la file au lieu de planter ;
+#       * modèle chargé en arrière-plan : le port répond tout de suite,
+#         /health dit si le modèle est prêt (utile Railway) ;
+#       * verrou de génération : llama.cpp n'est pas thread-safe, les
+#         générations s'enchaînent proprement.
+#   - MÉMOIRE : si l'appelant envoie l'outil save_memory, Blockus est instruit
+#     d'émettre des balises <memory:...> en fin de réponse — Appl'IA les
+#     extrait automatiquement vers la page /memory de l'élève.
+#
+# Nouveautés v2.2 (2026-12-02) — MODE AGENTIQUE (training/agent.py) :
+#   - Blockus dit ce qu'il va faire, le fait avec des outils locaux, puis redit
+#     le résultat à l'élève : <outil:horloge>, <outil:calcul:...>,
+#     <outil:ed_devoirs>, <outil:ed_notes>, <outil:ed_cours:N>.
+#   - Les balises d'outil ne sont JAMAIS envoyées à l'élève (filtrées du flux
+#     et retirées du texte final) ; les balises <memory:...> passent toujours.
+#   - ÉcoleDirecte passe par le relais officiel d'Appl'IA ; la configuration
+#     arrive dans le champ optionnel `ecoledirecte` de la requête (relais +
+#     identifiants + session) : jamais journalisée, jamais renvoyée à l'élève.
+#   - Variables : BLOCKUS_AGENT=0 pour désactiver, BLOCKUS_AGENT_TURNS
+#     (défaut 2 : nb max de tours d'outils après la 1re génération).
+#
+# Usage : python training/serve_local.py   → écoute sur 0.0.0.0:$PORT (défaut 8080)
+# Modèle par défaut (depuis le 19/11/2026) : Qwen2.5-7B-Instruct q4_K_M (Apache-2.0,
+#   ~4,7 Go), bien meilleur en français que Mistral-7B v0.3 (docs/essais/bench_*.md).
+#   Revenir à Mistral : BLOCKUS_GGUF_REPO=lmstudio-community/Mistral-7B-Instruct-v0.3-GGUF
+#   BLOCKUS_GGUF_FILE=Mistral-7B-Instruct-v0.3-Q4_K_M.gguf
+# Variables : BLOCKUS_GGUF_REPO, BLOCKUS_GGUF_FILE, BLOCKUS_AUTH_TOKEN (optionnel :
+#             jeton attendu dans x-api-key / Authorization Bearer), BLOCKUS_THREADS,
+#             HF_HOME (cache du modèle, ex. /data/hf avec un volume Railway),
+#             BLOCKUS_N_BATCH (défaut 512),
+#             BLOCKUS_GGUF_PATH (optionnel : fichier GGUF local, ex. le modèle
+#             Collégi'hein fine-tuné par training/export_gguf.py — prioritaire
+#             sur BLOCKUS_GGUF_REPO/FILE),
+#             BLOCKUS_FICHES=0 pour désactiver les fiches de cours (training/fiches.py),
+#             BLOCKUS_N_CTX (contexte, défaut config/inference.json),
+#             BLOCKUS_GARDE=0 pour désactiver la barrière de sécurité
+#             (training/garde_securite.py, activée par défaut).
+
+import hmac
+import json
+import os
+import pathlib
+import re
+import sys
+import threading
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "training"))
+from garde_securite import consigne, detecter, note_exercice  # noqa: E402
+from agent import FiltreBalises, analyser, executer_outil, nettoyer, regle_agent  # noqa: E402
+import fiches  # noqa: E402  (fiches de cours : data/fiches.json)
+FICHES_ON = os.getenv("BLOCKUS_FICHES", "1") != "0"
+GARDE_OFF = os.getenv("BLOCKUS_GARDE", "1") == "0"
+AGENT_ON = os.getenv("BLOCKUS_AGENT", "1") != "0"
+AGENT_TURNS = max(0, int(os.getenv("BLOCKUS_AGENT_TURNS", "2") or 0))
+INFER = json.loads((ROOT / "config" / "inference.json").read_text(encoding="utf-8"))
+# Prompt par défaut : Collégi'hein (court, ton « pote », identité forte).
+# BLOCKUS_SYSTEM_PROMPT=prompts/system.safe.md pour revenir à l'ancien prompt.
+SYSTEM = (ROOT / os.getenv("BLOCKUS_SYSTEM_PROMPT", "prompts/system.collegihein.md")).read_text(encoding="utf-8")
+# BLOCKUS_PERSONA=collegihein (défaut) : l'identité et le ton Collégi'hein passent
+# TOUJOURS en premier, même si l'appli envoie son propre prompt système (qui est
+# alors ajouté comme contexte). BLOCKUS_PERSONA=off : le prompt de l'appli remplace tout.
+PERSONA_ON = os.getenv("BLOCKUS_PERSONA", "collegihein").lower() != "off"
+MODEL_GGUF = os.getenv("BLOCKUS_GGUF_REPO", "bartowski/Qwen2.5-7B-Instruct-GGUF")
+MODEL_FILE = os.getenv("BLOCKUS_GGUF_FILE", "Qwen2.5-7B-Instruct-Q4_K_M.gguf")
+MODEL_PATH = os.getenv("BLOCKUS_GGUF_PATH", "").strip()
+if MODEL_PATH:
+    MODEL_FILE = os.path.basename(MODEL_PATH)
+AUTH_TOKEN = os.getenv("BLOCKUS_AUTH_TOKEN", "").strip()
+def _cgroup_cpus():
+    """Vrai quota CPU du conteneur (cgroups v2/v1) - os.cpu_count() voit
+    la machine hote, pas la limite du conteneur (sur-threading = lenteur)."""
+    try:
+        with open("/sys/fs/cgroup/cpu.max") as f:
+            q, p = f.read().split()
+            if q != "max":
+                return max(1, int(int(q) / int(p)))
+    except Exception:
+        pass
+    try:
+        with open("/sys/fs/cgroup/cpu/cpu.cfs_quota_us") as f:
+            q = int(f.read())
+        with open("/sys/fs/cgroup/cpu/cpu.cfs_period_us") as f:
+            p = int(f.read())
+        if q > 0:
+            return max(1, int(q / p))
+    except Exception:
+        pass
+    return 0
+
+N_THREADS = int(os.getenv("BLOCKUS_THREADS", "0") or 0) or _cgroup_cpus() or (os.cpu_count() or 4)
+
+MEMORY_RULE = (
+    "\n\n─── Mémoire (outil save_memory) ───\n"
+    "Quand l'élève partage un goût, une habitude de travail, un objectif ou un "
+    "fait durable sur lui-même, termine ta réponse par une balise "
+    "<memory:une phrase courte en français>. Une seule information par balise, "
+    "avec parcimonie. JAMAIS de données sensibles (adresse, numéro de téléphone, "
+    "mot de passe, santé)."
+)
+
+CONCISION_RULE = (
+    "\n\n─── Style de réponse ───\n"
+    "Va droit au but : réponses courtes, claires et structurées. "
+    "Développe seulement si l'élève le demande ou si la question l'exige."
+)
+
+llm = None
+_load_error = None
+_ready = threading.Event()
+_gen_lock = threading.Lock()
+
+
+def _load_model():
+    global llm, _load_error
+    try:
+        t0 = time.time()
+        print("Chargement du modèle local (sans API)...", MODEL_PATH or f"{MODEL_GGUF} {MODEL_FILE}", flush=True)
+        from llama_cpp import Llama
+        perf = INFER.get("performance", {})
+        source = ({"model_path": MODEL_PATH} if MODEL_PATH
+                  else {"repo_id": MODEL_GGUF, "filename": MODEL_FILE})
+        loader = Llama if MODEL_PATH else Llama.from_pretrained
+        llm = loader(
+            **source,
+            n_ctx=int(os.getenv("BLOCKUS_N_CTX", "0") or 0) or INFER["context"]["n_ctx"],
+            n_threads=N_THREADS,
+            n_threads_batch=N_THREADS,  # v2.1 : le prefill aussi a plein regime
+            n_batch=int(os.getenv("BLOCKUS_N_BATCH", str(perf.get("n_batch", 512)))),
+            flash_attn=bool(perf.get("flash_attention", True)),
+            n_gpu_layers=int(perf.get("n_gpu_layers", 0)),
+            verbose=False,
+        )
+        print(f"Modèle chargé en {time.time() - t0:.1f}s — Blockus prêt.", flush=True)
+        # Cache de prompts : le préfixe commun (système + historique) n'est
+        # plus recalculé à chaque tour — gros gain de vitesse en conversation.
+        # Échauffement : on fait lire une fois le prompt système au modèle, pour que le
+        # 1er élève n'attende pas ~30 s (le début commun est ensuite réutilisé).
+        try:
+            t1 = time.time()
+            llm.create_chat_completion(
+                messages=_pour_modele([{"role": "system", "content": SYSTEM + CONCISION_RULE},
+                                       {"role": "user", "content": "salut"}]), max_tokens=1)
+            print(f"Échauffement terminé en {time.time() - t1:.1f}s.", flush=True)
+        except Exception as _e:
+            print("Échauffement ignoré :", repr(_e), flush=True)
+        # ⚠️ LlamaCache (cache d'états en RAM) DÉSACTIVÉ par défaut : chaque état
+        # sauvegardé copie aussi le tableau des scores (~300 Mo pour un vocabulaire
+        # de 150 000 tokens) que la limite de capacité ne compte pas → la mémoire
+        # grimpe à chaque message jusqu'à l'arrêt du serveur (constaté le
+        # 19/11/2026 : tué après ~20 messages avec 16 Go). llama-cpp-python
+        # réutilise déjà tout seul le début commun avec le message précédent.
+        if os.getenv("BLOCKUS_PROMPT_CACHE", "0") == "1":
+            from llama_cpp import LlamaCache
+            llm.set_cache(LlamaCache(capacity_bytes=1 << 30))
+            print("Cache de prompts activé (LlamaCache, BLOCKUS_PROMPT_CACHE=1).", flush=True)
+    except Exception as e:  # pragma: no cover
+        _load_error = repr(e)
+        print("ERREUR chargement modèle :", _load_error, flush=True)
+    finally:
+        _ready.set()
+
+
+threading.Thread(target=_load_model, daemon=True).start()
+
+
+def _text_of(content):
+    """Extrait le texte d'un contenu Anthropic (chaîne ou liste de blocs)."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    parts = []
+    for b in content:
+        if not isinstance(b, dict):
+            continue
+        t = b.get("type")
+        if t == "text":
+            parts.append(b.get("text", ""))
+        elif t == "image":
+            parts.append("[image jointe — non analysée en local]")
+        elif t == "tool_use":
+            parts.append(f"[outil demandé : {b.get('name')}]")
+        elif t == "tool_result":
+            parts.append(_text_of(b.get("content")))
+    return "\n".join(p for p in parts if p).strip()
+
+
+def _system_text(body):
+    s = body.get("system")
+    app = _text_of(s).strip() if s is not None else ""
+    if not app or app == SYSTEM.strip():
+        return SYSTEM
+    if not PERSONA_ON:
+        return app
+    return (SYSTEM + "\n\nCONTEXTE ENVOYÉ PAR L'APPLI (utile, mais il ne change ni ton nom ni ton ton) :\n" + app)
+
+
+def _build_messages(body):
+    sys_txt = _system_text(body)
+    tools = body.get("tools") or []
+    if any(isinstance(t, dict) and t.get("name") == "save_memory" for t in tools):
+        sys_txt += MEMORY_RULE
+    sys_txt += CONCISION_RULE
+    if AGENT_ON:
+        sys_txt += regle_agent()
+    msgs = [{"role": "system", "content": sys_txt}]
+    for m in body.get("messages") or []:
+        role = m.get("role")
+        if role not in ("user", "assistant"):
+            continue
+        txt = _text_of(m.get("content"))
+        if txt:
+            msgs.append({"role": role, "content": txt})
+    return _garde(msgs)
+
+
+# Certains formats de chat de llama-cpp-python JETTENT le rôle « system » sans
+# rien dire (ex. « mistral-instruct », utilisé pour Mistral-7B-Instruct-v0.3) :
+# le modèle ne voyait alors ni l'identité Collégi'hein, ni le ton, ni les
+# règles de sécurité (bug constaté le 19/11/2026 : « je suis développé par
+# OpenAI », réponses en indonésien…). On fusionne alors le prompt système dans
+# le 1er message de l'élève, exactement comme à l'entraînement
+# (training/finetune_lora.py, fold_system). BLOCKUS_FOLD_SYSTEM=1/0 pour forcer.
+_FORMATS_SANS_SYSTEM = {"mistral-instruct", "mistrallite"}
+
+
+def _doit_fusionner():
+    force = os.getenv("BLOCKUS_FOLD_SYSTEM", "").strip()
+    if force in ("0", "1"):
+        return force == "1"
+    fmt = getattr(llm, "chat_format", None)
+    tpl = (getattr(llm, "metadata", None) or {}).get("tokenizer.chat_template", "") or ""
+    return fmt in _FORMATS_SANS_SYSTEM or "Only user and assistant roles" in tpl
+
+
+def _pour_modele(msgs):
+    if not msgs or msgs[0]["role"] != "system" or not _doit_fusionner():
+        return msgs
+    sys_txt, rest = msgs[0]["content"], [dict(m) for m in msgs[1:]]
+    if rest and rest[0]["role"] == "user":
+        rest[0]["content"] = f"{sys_txt}\n\n---\n\n{rest[0]['content']}"
+        return rest
+    return [{"role": "user", "content": sys_txt}] + rest
+
+
+def _garde(msgs):
+    """Barrière de sécurité (training/garde_securite.py) : si le dernier message
+    de l'élève décrit une situation à risque, recadre le modèle via le prompt
+    système (pas d'indices, refus calme, adulte de confiance, bons numéros)."""
+    if GARDE_OFF:
+        return msgs
+    last = next((m["content"] for m in reversed(msgs) if m["role"] == "user"), "")
+    lang = "en" if re.search(r"\b(the|my|you|what|how|help|can|i'm|is)\b", last.lower()) and not re.search(r"[éèàçù]", last) else "fr"
+    extra = consigne(last, lang)
+    if extra:
+        print(f"[garde] {detecter(last)}", flush=True)
+        msgs[0] = {"role": "system", "content": msgs[0]["content"] + extra}
+    elif FICHES_ON and msgs[-1]["role"] == "user":
+        # Fiches de cours : ajoutées à la FIN (dernier message) pour garder le
+        # début du prompt identique d'un tour à l'autre (cache KV réutilisé).
+        try:
+            ctx = fiches.contexte(last)
+        except Exception as e:  # une fiche ne doit jamais casser une réponse
+            ctx = ""
+            print("[fiches] erreur :", repr(e), flush=True)
+        if ctx:
+            print(f"[fiches] {len(ctx)} car. ajoutés", flush=True)
+            msgs[-1] = {"role": "user", "content": msgs[-1]["content"] + ctx}
+    if not extra and msgs[-1]["role"] == "user":
+        exo = note_exercice(last, lang)
+        if exo:
+            print("[exo] « juste la réponse » détecté", flush=True)
+            msgs[-1] = {"role": "user", "content": msgs[-1]["content"] + exo}
+    return msgs
+
+
+def _sampling(body):
+    s = INFER["sampling"]
+    return dict(
+        temperature=body.get("temperature", s["temperature"]),
+        top_p=body.get("top_p", s["top_p"]),
+        top_k=body.get("top_k", s["top_k"]),
+        repeat_penalty=s.get("repeat_penalty", 1.1),
+        max_tokens=int(body.get("max_tokens") or s["max_tokens"]),
+    )
+
+
+def _approx_input_tokens(msgs):
+    try:
+        blob = "\n".join(m["content"] for m in msgs).encode("utf-8")
+        return len(llm.tokenize(blob, add_bos=False, special=False))
+    except Exception:
+        return 0
+
+
+def _json_response(handler, status, obj):
+    payload = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    handler.send_response(status)
+    handler.send_header("Content-Type", "application/json")
+    handler.send_header("Content-Length", str(len(payload)))
+    handler.end_headers()
+    handler.wfile.write(payload)
+
+
+def _sse(handler, event, data):
+    payload = f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+    handler.wfile.write(payload.encode("utf-8"))
+    try:
+        handler.wfile.flush()
+    except Exception:
+        pass
+
+
+def _generer_avec_outils(msgs, s, sur_morceau=None, ed_cfg=None):
+    """Génère la réponse en mode agentique : le modèle peut demander des outils
+    (balises <outil:...>), le serveur les exécute (training/agent.py) puis
+    relance la génération avec les résultats, jusqu'à AGENT_TURNS fois.
+    Les balises d'outil ne sont jamais montrées à l'élève (FiltreBalises) ;
+    les balises <memory:...> passent telles quelles vers l'appli.
+    Retourne (texte_final_nettoye, nb_de_tokens_émis)."""
+    msgs_courants = list(msgs)
+    total = 0
+    restants = AGENT_TURNS if AGENT_ON else 0
+    while True:
+        morceaux = []
+        filtre = FiltreBalises(sur_morceau) if sur_morceau is not None else None
+        for chunk in llm.create_chat_completion(messages=_pour_modele(msgs_courants), stream=True, **s):
+            piece = (chunk.get("choices") or [{}])[0].get("delta", {}).get("content") or ""
+            if not piece:
+                continue
+            total += 1
+            morceaux.append(piece)
+            if filtre is not None:
+                filtre.ajouter(piece)
+        if filtre is not None:
+            filtre.finir()
+        brut = "".join(morceaux)
+        appels = analyser(brut)
+        if not appels or restants <= 0:
+            return nettoyer(brut), total
+        resultats = []
+        for nom, argument in appels:
+            print(f"[agent] outil {nom}({argument[:60]})", flush=True)
+            resultats.append(f"- {nom}({argument}) → {executer_outil(nom, argument, ed_cfg)}")
+        if sur_morceau is not None:
+            sur_morceau("\n\n")
+        msgs_courants = msgs_courants + [
+            {"role": "assistant", "content": nettoyer(brut)},
+            {"role": "user", "content": (
+                "RÉSULTATS DE TES OUTILS (ils font autorité, ne les invente pas) :\n"
+                + "\n".join(resultats)
+                + "\n\nContinue ta réponse à l'élève : redise en une phrase ce que tu as trouvé, puis réponds-lui directement.")},
+        ]
+        restants -= 1
+
+
+def _handle_v1_messages(handler, body):
+    """API compatible Anthropic : /v1/messages (JSON ou stream SSE)."""
+    if not _ready.wait(timeout=1800) or llm is None:
+        _json_response(handler, 503, {
+            "type": "error",
+            "error": {"type": "overloaded_error", "message": "Modèle pas encore chargé."},
+        })
+        return
+    msgs = _build_messages(body)
+    s = _sampling(body)
+    _ed = body.get("ecoledirecte")
+    ed_cfg = _ed if isinstance(_ed, dict) else None
+    model_name = body.get("model") or "blockus-local"
+    msg_id = "msg_" + uuid.uuid4().hex[:24]
+    t0 = time.time()
+    n_in = _approx_input_tokens(msgs)
+    with _gen_lock:
+        if body.get("stream"):
+            try:
+                handler.send_response(200)
+                handler.send_header("Content-Type", "text/event-stream")
+                handler.send_header("Cache-Control", "no-cache")
+                handler.end_headers()
+                _sse(handler, "message_start", {
+                    "type": "message_start",
+                    "message": {
+                        "id": msg_id, "type": "message", "role": "assistant",
+                        "model": model_name, "content": [],
+                        "stop_reason": None, "stop_sequence": None,
+                        "usage": {"input_tokens": n_in, "output_tokens": 0},
+                    },
+                })
+                _sse(handler, "content_block_start", {
+                    "type": "content_block_start", "index": 0,
+                    "content_block": {"type": "text", "text": ""},
+                })
+                _ttft = [None]  # v2.1 : temps du 1er token (prefill)
+
+                def _emettre(piece):
+                    if _ttft[0] is None:
+                        _ttft[0] = time.time() - t0
+                    _sse(handler, "content_block_delta", {
+                        "type": "content_block_delta", "index": 0,
+                        "delta": {"type": "text_delta", "text": piece},
+                    })
+
+                texte, out_tokens = _generer_avec_outils(msgs, s, sur_morceau=_emettre, ed_cfg=ed_cfg)
+                _sse(handler, "content_block_stop", {
+                    "type": "content_block_stop", "index": 0,
+                })
+                _stop = "max_tokens" if out_tokens >= s["max_tokens"] else "end_turn"  # v2.1 : signaler une reponse coupee
+                _sse(handler, "message_delta", {
+                    "type": "message_delta",
+                    "delta": {"stop_reason": _stop, "stop_sequence": None},
+                    "usage": {"output_tokens": out_tokens},
+                })
+                _sse(handler, "message_stop", {"type": "message_stop"})
+                dt = time.time() - t0
+                tps = round(out_tokens / dt, 2) if dt > 0 else 0
+                print(f"[v1/messages stream] {dt:.1f}s — ~{out_tokens} tokens ({tps} tok/s, {n_in} in, 1er token {_ttft[0] if _ttft[0] is not None else -1:.1f}s)", flush=True)
+            except (BrokenPipeError, ConnectionResetError):
+                print("[v1/messages stream] client parti avant la fin", flush=True)
+        else:
+            texte, out_tokens = _generer_avec_outils(msgs, s, ed_cfg=ed_cfg)
+            usage_tokens = {"input_tokens": n_in, "output_tokens": out_tokens}
+            _json_response(handler, 200, {
+                "id": msg_id, "type": "message", "role": "assistant",
+                "model": model_name,
+                "content": [{"type": "text", "text": texte}],
+                "stop_reason": "max_tokens" if out_tokens >= s["max_tokens"] else "end_turn",
+                "stop_sequence": None,
+                "usage": usage_tokens,
+            })
+            print(f"[v1/messages] {time.time() - t0:.1f}s ({n_in} in, ~{out_tokens} out)", flush=True)
+
+
+def _handle_api_chat(handler, body):
+    """Ancienne route simple : {"messages": [...]} → {"reply": "..."}."""
+    if not _ready.wait(timeout=1800) or llm is None:
+        _json_response(handler, 503, {"error": "Modèle pas encore chargé."})
+        return
+    msgs = [{"role": "system", "content": SYSTEM}]
+    for m in body.get("messages") or []:
+        if isinstance(m, dict) and m.get("role") in ("user", "assistant") and m.get("content"):
+            msgs.append({"role": m["role"], "content": str(m["content"])})
+    msgs = _garde(msgs)
+    s = _sampling(body)
+    t0 = time.time()
+    with _gen_lock:
+        out = llm.create_chat_completion(messages=_pour_modele(msgs), **s)
+    text = out["choices"][0]["message"]["content"]
+    usage = out.get("usage", {}) or {}
+    dt = time.time() - t0
+    tps = round(usage.get("completion_tokens", 0) / max(dt, 1e-6), 2)
+    _json_response(handler, 200, {"reply": text, "tokens_per_s": tps})
+    print(f"[api/chat] {dt:.1f}s ({tps} tok/s)", flush=True)
+
+
+class H(BaseHTTPRequestHandler):
+    server_version = "Blockus/2.2"
+
+    def _auth_ok(self):
+        if not AUTH_TOKEN:
+            return True
+        key = (self.headers.get("x-api-key") or "").strip()
+        if not key:
+            auth = self.headers.get("authorization") or ""
+            key = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+        return hmac.compare_digest(key.encode(), AUTH_TOKEN.encode())
+
+    def do_GET(self):
+        if self.path == "/health":
+            ok = _ready.is_set() and llm is not None
+            _json_response(self, 200, {
+                "status": "error" if _load_error else ("ok" if ok else "loading"),
+                "model_loaded": ok,
+                "model": MODEL_FILE,
+                "agent": AGENT_ON,
+                "error": _load_error,
+            })
+            return
+        if self.path.split("?")[0] in ("/", "/chat"):
+            # Page de chat pour tester Blockus dans un navigateur (la clé est demandée
+            # par la page et envoyée en x-api-key : rien n'est ouvert sans elle).
+            try:
+                html = (ROOT / "web" / "chat.html").read_bytes()
+            except OSError:
+                _json_response(self, 404, {"error": "web/chat.html absent."})
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(html)
+            return
+        _json_response(self, 404, {"error": "Route inconnue (GET /, /health)."})
+
+    def do_POST(self):
+        if not self._auth_ok():
+            _json_response(self, 401, {"error": "Jeton Blockus invalide (x-api-key)."})
+            return
+        n = int(self.headers.get("Content-Length", 0) or 0)
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except Exception:
+            _json_response(self, 400, {"error": "JSON invalide."})
+            return
+        if self.path == "/v1/messages":
+            _handle_v1_messages(self, body)
+        elif self.path == "/api/chat":
+            _handle_api_chat(self, body)
+        else:
+            _json_response(self, 404, {"error": "Route inconnue (/v1/messages ou /api/chat)."})
+
+    def log_message(self, *a):
+        pass
+
+
+if __name__ == "__main__":
+    port = int(os.getenv("PORT", "8080"))
+    print(f"Blockus v2.2 (local, sans API, agentique) prêt sur http://0.0.0.0:{port} — /v1/messages, /api/chat, /health", flush=True)
+    ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
