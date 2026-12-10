@@ -28,6 +28,7 @@ import os
 import re
 import urllib.parse
 import urllib.request
+import time
 
 TAG_RE = re.compile(r"<outil:([a-z_0-9]{1,30})(?::([^<>]{1,200}))?>")
 TAIL_PARTIELLE_RE = re.compile(r"<outil:[^<>]*$")
@@ -47,6 +48,8 @@ DELAI_WEB = 10
 MAX_WEB_RESULTATS = 4
 _WEB_CACHE = {}
 _WEB_CACHE_MAX = 60
+_WEB_CACHE_TTL = 300  # 5 min : évite de répéter les mêmes recherches coûteuses
+
 MESSAGE_WEB_HORS_LIGNE = (
     "erreur : la recherche web est momentanément indisponible. "
     "Réponds avec tes connaissances, en précisant ton incertitude."
@@ -70,13 +73,14 @@ def _lien_reel(url):
 def _recherche_web(requete):
     """Recherche web GRATUITE, sans clé API et sans base de données (DuckDuckGo).
     Retourne quelques résultats « titre — URL », jamais une page entière."""
-    q = (requete or "").strip()[:200]
+    q = re.sub(r"\\s+", " ", (requete or "").strip())[:200]
     if not q:
         return "erreur : requête de recherche vide"
     if os.getenv("BLOCKUS_WEB", "1") == "0":
         return "erreur : recherche web désactivée (BLOCKUS_WEB=0)"
-    if q in _WEB_CACHE:
-        return _WEB_CACHE[q]
+    cache = _WEB_CACHE.get(q.lower())
+    if cache and (time.monotonic() - cache[0]) < _WEB_CACHE_TTL:
+        return cache[1]
     url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(q)
     try:
         requete_http = urllib.request.Request(url, headers={"User-Agent": AGENT_WEB})
@@ -99,8 +103,8 @@ def _recherche_web(requete):
     texte = "Recherche web (« " + q + " ») :\n" + "\n".join(resultats)
     if len(_WEB_CACHE) >= _WEB_CACHE_MAX:
         _WEB_CACHE.pop(next(iter(_WEB_CACHE)))
-    _WEB_CACHE[q] = texte[:MAX_CAR_RESULTAT]
-    return _WEB_CACHE[q]
+    _WEB_CACHE[q.lower()] = (time.monotonic(), texte[:MAX_CAR_RESULTAT])
+    return _WEB_CACHE[q.lower()][1]
 
 from browser_agent import executer_navigateur
 
