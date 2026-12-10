@@ -197,7 +197,7 @@ def _calcul(expression):
     expr = expression.replace(",", ".").replace("%", "/100")
     # Évite de produire des réponses gigantesques pour un simple calcul :
     # les littéraux numériques sont limités à 64 chiffres.
-    if any(len(part) > 64 for part in re.findall(r"\\d+", expr)):
+    if any(len(part) > 64 for part in re.findall(r"\d+", expr)):
         return "erreur : nombre trop long"
     try:
         arbre = ast.parse(expr, mode="eval")
@@ -367,9 +367,9 @@ def regle_agent():
         "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact, chiffres et + - * / ( ) seulement) ;\n"
         "   <outil:web: requête> (recherche web : info récente, datée, ou dont tu n'es pas sûr — redise ensuite ce que tu as trouvé) ;\n"
         "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps des prochains jours).\n"
-        "   <outil:navigateur:go URL> ; <outil:navigateur:click SELECTEUR> ; <outil:navigateur:fill SELECTEUR | TEXTE> ;\n"
+        "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ;\n   <outil:navigateur:go URL> ; <outil:navigateur:click SELECTEUR> ; <outil:navigateur:fill SELECTEUR | TEXTE> ;\n"
         "   <outil:navigateur:press [SELECTEUR |] TOUCHE> ; <outil:navigateur:wait 500> ; <outil:navigateur:snapshot>.\n"
-        "   Le navigateur est limité aux domaines explicitement autorisés, respecte robots.txt et refuse\n"
+        "   Code Coach est réservé aux bêta-testeurs et analyse statiquement le code : il ne doit jamais exécuter\n   du code utilisateur dans le serveur. Le navigateur est limité aux domaines explicitement autorisés, respecte robots.txt et refuse\n"
         "   les mots de passe, paiements et actions destructrices. Ne cherche jamais à contourner ces règles.\n"
         "3. Quand tu reçois « RÉSULTATS DE TES OUTILS », redise en une phrase ce que tu as trouvé, "
         "puis réponds à l'élève en t'appuyant sur ces résultats : ils font autorité, ne les invente pas.\n"
