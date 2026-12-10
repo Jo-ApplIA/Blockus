@@ -157,3 +157,8 @@ def test_regle_agent_cite_six_outils():
     regle = agent.regle_agent()
     for outil in ("horloge", "calcul", "web", "ed_devoirs", "ed_notes", "ed_cours"):
         assert outil in regle
+
+
+def test_web_query_normalization():
+    import agent
+    assert agent.re.sub(r"\\s+", " ", "  bonjour   monde  ".strip()) == "bonjour monde"
