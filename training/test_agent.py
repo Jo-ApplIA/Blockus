@@ -100,6 +100,16 @@ def test_calcul_refuse_un_resultat_demesure():
     assert agent.executer_outil("calcul", "9" * 100).startswith("erreur")
 
 
+def test_calcul_refuse_un_nombre_trop_long():
+    assert agent.executer_outil("calcul", "9" * 65).startswith("erreur")
+
+
+def test_regle_agent_cite_codecoach():
+    regle = agent.regle_agent()
+    assert "<outil:codecoach:languages>" in regle
+    assert "bêta-testeurs" in regle
+
+
 def test_outil_inconnu():
     assert agent.executer_outil("pseudo_outil").startswith("erreur")
 
