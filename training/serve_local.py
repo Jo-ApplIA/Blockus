@@ -245,7 +245,9 @@ def _text_of(content):
             continue
         t = b.get("type")
         if t == "text":
-            parts.append(b.get("text", ""))
+            texte = b.get("text", "")
+            if texte:
+                parts.append(str(texte))
         elif t == "image":
             parts.append("[image jointe — non analysée en local]")
         elif t == "tool_use":
@@ -306,6 +308,8 @@ def _build_messages(body):
         sys_txt += regle_agent()
     msgs = [{"role": "system", "content": sys_txt}]
     for m in body.get("messages") or []:
+        if not isinstance(m, dict):
+            continue
         role = m.get("role")
         if role not in ("user", "assistant"):
             continue
@@ -570,7 +574,7 @@ def _handle_api_chat(handler, body):
 
 
 class H(BaseHTTPRequestHandler):
-    server_version = "Blockus/2.3"
+    server_version = "Blockus/2.4"
 
     def _auth_ok(self):
         if not AUTH_TOKEN:
