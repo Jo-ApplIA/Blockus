@@ -91,6 +91,15 @@ def test_calcul_refuse_le_code():
     assert agent.executer_outil("calcul", "os.system('ls')").startswith("erreur")
 
 
+def test_calcul_refuse_les_operateurs_python_non_whitelistes():
+    assert agent.executer_outil("calcul", "2**10").startswith("erreur")
+    assert agent.executer_outil("calcul", "2<<3").startswith("erreur")
+
+
+def test_calcul_refuse_un_resultat_demesure():
+    assert agent.executer_outil("calcul", "9" * 100).startswith("erreur")
+
+
 def test_outil_inconnu():
     assert agent.executer_outil("pseudo_outil").startswith("erreur")
 
