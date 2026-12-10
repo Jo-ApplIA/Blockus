@@ -102,6 +102,8 @@ def _recherche_web(requete):
     _WEB_CACHE[q] = texte[:MAX_CAR_RESULTAT]
     return _WEB_CACHE[q]
 
+from browser_agent import executer_navigateur
+
 FETCH_ED = {
     "ed_devoirs": "fetch_homework",
     "ed_notes": "fetch_grades",
@@ -338,6 +340,8 @@ def executer_outil(nom, argument="", ecoledirecte=None):
             return _calcul(argument)
         if nom == "web":
             return _recherche_web(argument)
+        if nom == "navigateur":
+            return executer_navigateur(argument)
         if nom in FETCH_ED:
             return _ecole(nom, argument, ecoledirecte)
     except Exception:  # noqa: BLE001
