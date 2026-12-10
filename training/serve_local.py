@@ -588,7 +588,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             ok = _ready.is_set() and llm is not None
-                _json_response(self, 200, {
+            _json_response(self, 200, {
                 "status": "error" if _load_error else ("ok" if ok else "loading"),
                 "model_loaded": ok,
                 "model": MODEL_FILE,
