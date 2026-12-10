@@ -107,6 +107,7 @@ def _recherche_web(requete):
     return _WEB_CACHE[q.lower()][1]
 
 from browser_agent import executer_navigateur
+from code_coach import executer_codecoach
 
 FETCH_ED = {
     "ed_devoirs": "fetch_homework",
@@ -346,6 +347,8 @@ def executer_outil(nom, argument="", ecoledirecte=None):
             return _recherche_web(argument)
         if nom == "navigateur":
             return executer_navigateur(argument)
+        if nom == "codecoach":
+            return executer_codecoach(argument)
         if nom in FETCH_ED:
             return _ecole(nom, argument, ecoledirecte)
     except Exception:  # noqa: BLE001
