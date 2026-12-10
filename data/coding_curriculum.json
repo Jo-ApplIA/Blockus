@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "title": "Blockus Code Academy",
+  "philosophy": "Teach by progression: explain, show a tiny example, ask for a change, check safely, then increase difficulty.",
+  "languages": [
+    {
+      "id": "python",
+      "level": 1,
+      "topics": [
+        "variables",
+        "types",
+        "if",
+        "for",
+        "while",
+        "functions",
+        "lists",
+        "dicts",
+        "exceptions",
+        "modules",
+        "classes",
+        "testing"
+      ]
+    },
+    {
+      "id": "html",
+      "level": 1,
+      "topics": [
+        "document",
+        "headings",
+        "links",
+        "images",
+        "lists",
+        "forms",
+        "semantic HTML",
+        "accessibility"
+      ]
+    },
+    {
+      "id": "css",
+      "level": 1,
+      "topics": [
+        "selectors",
+        "box model",
+        "layout",
+        "flexbox",
+        "grid",
+        "responsive design",
+        "animations"
+      ]
+    },
+    {
+      "id": "javascript",
+      "level": 1,
+      "topics": [
+        "variables",
+        "conditions",
+        "loops",
+        "functions",
+        "arrays",
+        "objects",
+        "DOM",
+        "events",
+        "async"
+      ]
+    },
+    {
+      "id": "sql",
+      "level": 2,
+      "topics": [
+        "select",
+        "where",
+        "order by",
+        "group by",
+        "joins",
+        "aggregates",
+        "subqueries"
+      ]
+    },
+    {
+      "id": "json",
+      "level": 1,
+      "topics": [
+        "objects",
+        "arrays",
+        "types",
+        "validation",
+        "APIs"
+      ]
+    },
+    {
+      "id": "bash",
+      "level": 2,
+      "topics": [
+        "commands",
+        "pipes",
+        "variables",
+        "files",
+        "exit codes",
+        "scripts"
+      ]
+    },
+    {
+      "id": "java",
+      "level": 3,
+      "topics": [
+        "classes",
+        "types",
+        "methods",
+        "collections",
+        "exceptions",
+        "tests"
+      ]
+    },
+    {
+      "id": "c",
+      "level": 3,
+      "topics": [
+        "types",
+        "functions",
+        "pointers",
+        "arrays",
+        "structs",
+        "memory",
+        "compilation"
+      ]
+    },
+    {
+      "id": "cpp",
+      "level": 3,
+      "topics": [
+        "types",
+        "classes",
+        "STL",
+        "RAII",
+        "templates",
+        "tests"
+      ]
+    }
+  ],
+  "rules": [
+    "Never pretend code was executed if it was only inspected.",
+    "Prefer small runnable examples.",
+    "Explain errors before proposing a correction.",
+    "For school exercises, guide rather than simply dumping the final answer.",
+    "Never execute untrusted code inside the Blockus server process."
+  ]
+}
