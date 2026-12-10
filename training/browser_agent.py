@@ -108,8 +108,10 @@ class BrowserSession:
         self.page.goto(url,wait_until="domcontentloaded"); self._guard(); return self.snapshot()
     def click(self,selector):
         self._ensure()
-        self.policy.assert_action_safe(selector)
-        self.page.locator(selector).first.click(); time.sleep(.15); self._guard(); return self.snapshot()
+        loc=self.page.locator(selector).first
+        details=" ".join((loc.inner_text(timeout=3000), loc.get_attribute("aria-label") or "", loc.get_attribute("title") or "", selector))
+        self.policy.assert_action_safe(details)
+        loc.click(); time.sleep(.15); self._guard(); return self.snapshot()
     def fill(self,selector,value):
         self._ensure(); value=str(value)
         if len(value)>MAX_FILL: raise BrowserPolicyError(f"texte trop long (limite {MAX_FILL} caractères)")
@@ -119,8 +121,11 @@ class BrowserSession:
         self._ensure(); key=key.strip()
         allowed={"ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter","Space","Escape","Tab","KeyW","KeyA","KeyS","KeyD","w","a","s","d"}
         if key not in allowed: raise BrowserPolicyError("touche refusée par la politique du navigateur")
-        target=self.page.locator(selector).first if selector else self.page
-        target.press(key); time.sleep(.05); self._guard(); return self.snapshot()
+        if selector:
+            self.page.locator(selector).first.press(key)
+        else:
+            self.page.keyboard.press(key)
+        time.sleep(.05); self._guard(); return self.snapshot()
     def wait(self,ms):
         self._ensure(); self.page.wait_for_timeout(max(50,min(int(ms),10000))); self._guard(); return self.snapshot()
 
