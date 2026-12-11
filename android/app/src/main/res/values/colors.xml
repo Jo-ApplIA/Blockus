@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="blockus_bg">#101114</color>
+    <color name="blockus_surface">#191B20</color>
+    <color name="blockus_accent">#8AB4F8</color>
+</resources>
