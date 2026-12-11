@@ -1,7 +1,7 @@
 {
   "project": "blockus",
   "site": "blockus.appl-ia.fr",
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "mode": "local — sans API",
   "features": {
     "safeSystemPrompt": {
@@ -186,6 +186,18 @@
         "cpp"
       ],
       "note": "Parcours progressif multi-langages. Analyse statique uniquement : aucun code utilisateur n'est exécuté dans le serveur Blockus."
+    },
+    "memoireVectorielle": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/memoire.py",
+        "training/test_memoire.py",
+        "training/serve_local.py"
+      ],
+      "note": "Mémoire vectorielle 100 % locale (TF-IDF + JSONL, zéro database, zéro API) : le serveur stocke lui-même les <memory:...> et réinjecte à chaque question les souvenirs liés, séparés par élève (metadata.user_id). BLOCKUS_MEMOIRE=0 pour désactiver ; /health signale l'état."
     }
   }
 }

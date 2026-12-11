@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.4 « agentique » + assistant IA + web.
+# serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.5 « agentique » + assistant IA + web + mémoire.
 #
 # Nouveautés v2 (2026-11-13) :
 #   - API compatible Anthropic : POST /v1/messages (JSON ou stream SSE) — l'appli
@@ -56,7 +56,10 @@
 #             BLOCKUS_N_CTX (contexte, défaut config/inference.json),
 #             BLOCKUS_GARDE=0 pour désactiver la barrière de sécurité
 #             (training/garde_securite.py, activée par défaut),
-#             BLOCKUS_WEB=0 pour désactiver la recherche web gratuite (agent).
+#             BLOCKUS_WEB=0 pour désactiver la recherche web gratuite (agent),
+#             BLOCKUS_MEMOIRE=0 pour désactiver la mémoire vectorielle locale
+#             (training/memoire.py ; BLOCKUS_MEMOIRE_PATH=… pour déplacer le
+#             JSONL, ex. /data/memoire_local.jsonl sur un volume Railway).
 
 import hmac
 import json
@@ -74,7 +77,16 @@ sys.path.insert(0, str(ROOT / "training"))
 from garde_securite import consigne, detecter, note_exercice  # noqa: E402
 from agent import FiltreBalises, analyser, executer_outil, nettoyer, regle_agent  # noqa: E402
 import fiches  # noqa: E402  (fiches de cours : data/fiches.json)
+import memoire  # noqa: E402  (mémoire vectorielle locale : data/memoire_local.jsonl)
 FICHES_ON = os.getenv("BLOCKUS_FICHES", "1") != "0"
+MEMOIRE_ON = os.getenv("BLOCKUS_MEMOIRE", "1") != "0"
+MEMOIRE = None
+try:
+    _CHEMIN_MEMOIRE = os.getenv("BLOCKUS_MEMOIRE_PATH", "").strip() or str(ROOT / "data" / "memoire_local.jsonl")
+    MEMOIRE = memoire.MemoireVectorielle(_CHEMIN_MEMOIRE)
+except Exception as _e:  # une mémoire cassée ne doit jamais empêcher de démarrer
+    MEMOIRE_ON = False
+    print("Mémoire locale indisponible :", repr(_e), flush=True)
 GARDE_OFF = os.getenv("BLOCKUS_GARDE", "1") == "0"
 AGENT_ON = os.getenv("BLOCKUS_AGENT", "1") != "0"
 INFER = json.loads((ROOT / "config" / "inference.json").read_text(encoding="utf-8"))
@@ -379,6 +391,50 @@ def _garde(msgs):
     return msgs
 
 
+def _eleve_de(body):
+    """Identifiant d'élève envoyé par l'appli (metadata.user_id, comme chez
+    Anthropic). Sert uniquement à séparer les souvenirs en local."""
+    meta = body.get("metadata")
+    if isinstance(meta, dict):
+        eid = str(meta.get("user_id") or "").strip()
+        if eid:
+            return eid[:128]
+    return "anonyme"
+
+
+def _souvenirs(msgs, eleve):
+    """Mémoire vectorielle locale (training/memoire.py) : si des souvenirs de
+    cet élève sont liés à son dernier message, on les ajoute à la FIN du
+    message (comme les fiches) pour garder le début du prompt identique
+    d'un tour à l'autre (cache KV réutilisé)."""
+    if not (MEMOIRE_ON and MEMOIRE is not None):
+        return msgs
+    if not msgs or msgs[-1]["role"] != "user":
+        return msgs
+    try:
+        ctx = MEMOIRE.contexte(eleve, msgs[-1]["content"])
+        if ctx:
+            print(f"[memoire] souvenirs injectés pour {eleve} "
+                  f"({MEMOIRE.nombre(eleve)} en stock)", flush=True)
+            msgs[-1] = {"role": "user", "content": msgs[-1]["content"] + ctx}
+    except Exception as e:  # la mémoire ne doit jamais casser une réponse
+        print("[memoire] erreur de lecture :", repr(e), flush=True)
+    return msgs
+
+
+def _enregistrer_memoire(eleve, texte):
+    """Stocke localement les <memory:...> émis par le modèle (les balises
+    continuent en parallèle leur chemin vers l'appli, inchangées)."""
+    if not (MEMOIRE_ON and MEMOIRE is not None) or not texte:
+        return
+    try:
+        n = MEMOIRE.enregistrer_depuis_texte(eleve, texte)
+        if n:
+            print(f"[memoire] {n} souvenir(s) enregistré(s) pour {eleve}", flush=True)
+    except Exception as e:
+        print("[memoire] erreur d'enregistrement :", repr(e), flush=True)
+
+
 def _sampling(body):
     s = INFER["sampling"]
     try:
@@ -484,6 +540,8 @@ def _handle_v1_messages(handler, body):
         })
         return
     msgs = _build_messages(body)
+    eleve = _eleve_de(body)
+    msgs = _souvenirs(msgs, eleve)
     s = _sampling(body)
     _ed = body.get("ecoledirecte")
     ed_cfg = _ed if isinstance(_ed, dict) else None
@@ -522,6 +580,7 @@ def _handle_v1_messages(handler, body):
                     })
 
                 texte, out_tokens = _generer_avec_outils(msgs, s, sur_morceau=_emettre, ed_cfg=ed_cfg)
+                _enregistrer_memoire(eleve, texte)
                 _sse(handler, "content_block_stop", {
                     "type": "content_block_stop", "index": 0,
                 })
@@ -539,6 +598,7 @@ def _handle_v1_messages(handler, body):
                 print("[v1/messages stream] client parti avant la fin", flush=True)
         else:
             texte, out_tokens = _generer_avec_outils(msgs, s, ed_cfg=ed_cfg)
+            _enregistrer_memoire(eleve, texte)
             usage_tokens = {"input_tokens": n_in, "output_tokens": out_tokens}
             _json_response(handler, 200, {
                 "id": msg_id, "type": "message", "role": "assistant",
@@ -574,7 +634,7 @@ def _handle_api_chat(handler, body):
 
 
 class H(BaseHTTPRequestHandler):
-    server_version = "Blockus/2.4"
+    server_version = "Blockus/2.5"
 
     def _auth_ok(self):
         if not AUTH_TOKEN:
@@ -593,6 +653,7 @@ class H(BaseHTTPRequestHandler):
                 "model_loaded": ok,
                 "model": MODEL_FILE,
                 "agent": AGENT_ON,
+                "memoire": bool(MEMOIRE_ON and MEMOIRE is not None),
                 "error": _load_error,
             })
             return
@@ -651,5 +712,5 @@ class BlockusHTTPServer(ThreadingHTTPServer):
 
 if __name__ == "__main__":
     port = _env_int("PORT", 8080, 1, 65535)
-    print(f"Blockus v2.4 (local, sans clé API, agentique, persona + web) prêt sur http://0.0.0.0:{port} — /v1/messages, /api/chat, /health", flush=True)
+    print(f"Blockus v2.5 (local, sans clé API, agentique, persona + web + mémoire) prêt sur http://0.0.0.0:{port} — /v1/messages, /api/chat, /health", flush=True)
     BlockusHTTPServer(("0.0.0.0", port), H).serve_forever()

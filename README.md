@@ -6,6 +6,7 @@
 - `prompts/system.collegihein.md` : **prompt par défaut du serveur** (Collégi'hein, ton « pote », court). `BLOCKUS_PERSONA=collegihein` (défaut) garde l'identité Collégi'hein même si l'appli envoie son propre prompt ; `BLOCKUS_SYSTEM_PROMPT=prompts/system.safe.md` pour revenir à l'ancien.
 - `prompts/system.safe.md` : ancien prompt système renforcé (« safe ») — **bêta uniquement**
 - `prompts/system.safe.en.md` : version anglaise du prompt
+- `training/memoire.py` : mémoire vectorielle 100 % locale (TF-IDF + JSONL, zéro database) — `BLOCKUS_MEMOIRE=0` pour couper
 - `config/features.json` : flags de fonctionnalités (bêta / Merge Push)
 
 ## Règle de déploiement
@@ -39,3 +40,9 @@ Branche dédiée -> pull request -> merge. Pas de push direct sur `main` (sauf b
 - `prompts/system.assistant.md` + `BLOCKUS_PERSONA=assistant` : Blockus devient un assistant IA général (même famille que ChatGPT ou Claude) ; dès qu'on lui demande un devoir, il applique la **méthode Collégi'hein** (il guide, donne des indices, ne livre jamais la réponse finale d'un coup).
 - Nouveau outil agent `<outil:web:requête>` : **recherche web gratuite** (DuckDuckGo HTML), sans clé API, **sans base de données** (petit cache RAM de 60 requêtes). `BLOCKUS_WEB=0` pour désactiver.
 - Stratégie données : **zéro database** — historique en RAM par requête, mémoire via balises `<memory:...>`, fiches = JSON statique. Si un jour il faut une vraie base : APIs gratuites (Supabase, Neon, Upstash, Turso). Voir `docs/RECHERCHE_WEB_ET_DONNEES.md`.
+
+## Mémoire vectorielle locale (bêta, 2026-12-11)
+- `training/memoire.py` : l'étape « mémoire intelligente » du plan v4 — embeddings → base vectorielle → recherche — en restant **zéro database, zéro API, zéro dépendance** : vecteurs creux TF-IDF calculés en Python pur, recherche par cosinus, persistance en JSONL (`data/memoire_local.jsonl`, déplaçable avec `BLOCKUS_MEMOIRE_PATH`).
+- Boucle fermée en local : le serveur extrait lui-même les balises `<memory:...>` des réponses et les stocke (elles continuent aussi leur chemin vers l'appli, inchangées) ; à la question suivante, les souvenirs liés sont injectés en fin de dernier message (comme les fiches, le début du prompt reste en cache).
+- Les souvenirs sont séparés par élève (`metadata.user_id` de la requête, comme chez Anthropic ; sinon « anonyme »).
+- Tests : `python -m pytest training/test_memoire.py -v` (sans modèle, sans réseau). CLI : `python training/memoire.py ajouter|chercher|compter`.
