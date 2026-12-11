@@ -118,3 +118,12 @@ Préparé pour le run #3c (Qwen2.5-7B, GPU), d'après les 3 faiblesses notées a
 - `training/agent.py` : outil `<outil:web:requête>` — DuckDuckGo HTML (gratuit, sans clé), 4 résultats max, cache RAM 60 requêtes, `BLOCKUS_WEB=0` pour couper. `regle_agent()` cite l'outil ; nouveaux tests sans réseau dans `training/test_agent.py`.
 - `training/serve_local.py` v2.3 : persona choisie par `BLOCKUS_PERSONA` (collegihein défaut, assistant, off), `BLOCKUS_SYSTEM_PROMPT` reste prioritaire.
 - Stratégie données : zéro database (RAM + fichiers JSON statiques + balises mémoire) ; doc `docs/RECHERCHE_WEB_ET_DONNEES.md`.
+
+## Mémoire vectorielle locale (11/12/2026)
+- `training/memoire.py` : l'étape « mémoire intelligente » du plan Blockus v4, adaptée à la stratégie zéro database / zéro API : vecteurs creux **TF-IDF en Python pur** (aucune dépendance), recherche par **cosinus**, persistance en **JSONL** (`data/memoire_local.jsonl`, `BLOCKUS_MEMOIRE_PATH` pour la déplacer). Remplacer TF-IDF par de vrais embeddings locaux (fastText, sentence-transformers) ne demandera de changer que `_vecteur`.
+- Boucle fermée en local : `serve_local.py` v2.5 extrait lui-même les balises `<memory:...>` des réponses et les stocke (elles continuent aussi vers l'appli, inchangées) ; à la question suivante, les souvenirs liés à celle-ci sont injectés en **fin de dernier message** (comme les fiches : le début du prompt reste identique, le cache KV est préservé).
+- Souvenirs séparés par élève : `metadata.user_id` de la requête (comme chez Anthropic), sinon « anonyme ». Déduplication par racines de mots, quota de 500 souvenirs par élève (les plus vieux sont retirés).
+- Sécurité de fonctionnement : `BLOCKUS_MEMOIRE=0` coupe tout ; un fichier JSONL corrompu est ignoré ligne par ligne ; toute erreur mémoire est attrapée (jamais de 502 à cause de la mémoire) ; `/health` signale `"memoire": true/false`.
+- Tests : `python -m pytest training/test_memoire.py -v` (14 tests, sans modèle ni réseau). CLI : `python training/memoire.py ajouter|chercher|compter`.
+- Flag `config/features.json` : `memoireVectorielle` (bêta-only, publication via l'onglet « Merge Push » du panel admin).
+- À mesurer après le run #3c (7B) : pertinence de la recherche (k=3, seuil cosinus 0,12) sur de vraies conversations d'élèves, et temps d'indexation avec plusieurs centaines de souvenirs.
