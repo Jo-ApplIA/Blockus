@@ -78,6 +78,8 @@ class MemoireVectorielle:
         self.limite_par_eleve = max(10, int(limite_par_eleve))
         self._verrou = threading.Lock()
         self._souvenirs = []   # [{"eleve": str, "texte": str, "date": str}]
+        self._par_eleve = {}   # eleve → souvenirs (évite les scans globaux)
+        self._cles = {}        # eleve → clés de déduplication
         self._index = {}       # eleve → (idf, [(vecteur, souvenir)])
         self._charger()
 
@@ -100,8 +102,11 @@ class MemoireVectorielle:
             except (ValueError, AttributeError):
                 continue  # ligne corrompue : on saute, on ne plante pas
             if eleve and texte:
-                self._souvenirs.append({"eleve": eleve, "texte": texte, "date": date})
-        for eleve in {s["eleve"] for s in self._souvenirs}:
+                souvenir = {"eleve": eleve, "texte": texte, "date": date}
+                self._souvenirs.append(souvenir)
+                self._par_eleve.setdefault(eleve, []).append(souvenir)
+                self._cles.setdefault(eleve, set()).add(self._cle(texte))
+        for eleve in self._par_eleve:
             self._reindexer(eleve)
 
     def _ajouter_ligne(self, souvenir):
@@ -158,17 +163,19 @@ class MemoireVectorielle:
             return False
         with self._verrou:
             cle = self._cle(texte)
-            for s in self._souvenirs:
-                if s["eleve"] == eleve and self._cle(s["texte"]) == cle:
-                    return False
+            if cle in self._cles.get(eleve, set()):
+                return False
             souvenir = {"eleve": eleve, "texte": texte,
                         "date": time.strftime("%Y-%m-%d %H:%M")}
             self._souvenirs.append(souvenir)
-            siens = [s for s in self._souvenirs if s["eleve"] == eleve]
+            siens = self._par_eleve.setdefault(eleve, [])
+            siens.append(souvenir)
+            self._cles.setdefault(eleve, set()).add(cle)
             if len(siens) > self.limite_par_eleve:
                 # on garde les plus récents au-delà du quota, puis on réécrit tout
-                self._souvenirs = ([s for s in self._souvenirs if s["eleve"] != eleve]
-                                   + siens[-self.limite_par_eleve:])
+                siens[:] = siens[-self.limite_par_eleve:]
+                self._souvenirs = [s for s in self._souvenirs if s["eleve"] != eleve] + siens
+                self._cles[eleve] = {self._cle(s["texte"]) for s in siens}
                 self._sauvegarder()
             else:
                 self._ajouter_ligne(souvenir)
