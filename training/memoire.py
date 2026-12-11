@@ -61,9 +61,11 @@ not no yes just about over under what when where who how why
 
 def tokeniser(texte):
     """Découpe un texte en racines minuscules, sans accents ni mots vides."""
-    texte = _sans_accents(texte).lower()
+    if texte is None:
+        return []
+    texte = _sans_accents(texte).lower().replace("’", "'")
     mots = []
-    for m in re.findall(r"[a-z0-9]+", texte):
+    for m in re.findall(r"[a-z0-9]+(?:'[a-z0-9]+)*", texte):
         if len(m) < 2 or m in _MOTS_VIDES:
             continue
         mots.append(m[:_RACINE])
@@ -75,7 +77,7 @@ class MemoireVectorielle:
 
     def __init__(self, chemin, limite_par_eleve=500):
         self.chemin = Path(chemin)
-        self.limite_par_eleve = max(10, int(limite_par_eleve))
+        self.limite_par_eleve = max(1, int(limite_par_eleve))
         self._verrou = threading.Lock()
         self._souvenirs = []   # [{"eleve": str, "texte": str, "date": str}]
         self._par_eleve = {}   # eleve → souvenirs (évite les scans globaux)
