@@ -198,6 +198,16 @@
         "training/serve_local.py"
       ],
       "note": "Mémoire vectorielle 100 % locale (TF-IDF + JSONL, zéro database, zéro API) : le serveur stocke lui-même les <memory:...> et réinjecte à chaque question les souvenirs liés, séparés par élève (metadata.user_id). BLOCKUS_MEMOIRE=0 pour désactiver ; /health signale l'état."
+    },
+    "mobileOnDeviceApp": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "android/"
+      ],
+      "note": "Prototype Android tout-en-un : chat + inférence GGUF dans la même app, sans serveur Blockus/Railway pour l'inférence. Modèle bêta compact téléchargé et mis en cache sur l'appareil."
     }
   }
 }
