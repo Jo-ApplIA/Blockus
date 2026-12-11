@@ -14,7 +14,9 @@ on:
       - training/code_coach.py
       - data/coding_curriculum.json
       - training/browser_agent.py
+      - training/memoire.py
       - training/test_browser_agent.py
+      - training/test_memoire.py
       - requirements.txt
       - Dockerfile
       - training/garde_securite.py
@@ -77,6 +79,10 @@ jobs:
         run: >
           pyinstaller --noconfirm --onefile --console --name Blockus-Serveur
           --add-data "training/serve_local.py;training"
+          --add-data "training/agent.py;training"
+          --add-data "training/browser_agent.py;training"
+          --add-data "training/code_coach.py;training"
+          --add-data "training/memoire.py;training"
           --add-data "training/garde_securite.py;training"
           --add-data "training/fiches.py;training"
           --add-data "data/fiches.json;data"
