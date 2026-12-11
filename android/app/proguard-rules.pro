@@ -1,0 +1,2 @@
+-keep class ai.nobodywho.** { *; }
+-keep class kotlinx.coroutines.** { *; }
