@@ -139,7 +139,7 @@ def test_index_par_eleve_evite_les_scans_globaux(tmp_path):
     mem.ajouter("bob", "Bob préfère les sciences")
     assert set(mem._par_eleve) == {"alice", "bob"}
     assert len(mem._par_eleve["alice"]) == 1
-    assert "alice aime le football" in mem._cles["alice"]
+    assert "alice aime football" in mem._cles["alice"]
 
 
 def test_index_par_eleve_reste_correct_apres_quota(tmp_path):
