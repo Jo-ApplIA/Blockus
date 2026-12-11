@@ -125,7 +125,7 @@ class MemoireVectorielle:
     # ── vectorisation (TF-IDF creux, Python pur) ────────────────────────────
 
     def _reindexer(self, eleve):
-        docs = [s for s in self._souvenirs if s["eleve"] == eleve]
+        docs = self._par_eleve.get(eleve, [])
         df = Counter()
         for s in docs:
             df.update(set(tokeniser(s["texte"])))
