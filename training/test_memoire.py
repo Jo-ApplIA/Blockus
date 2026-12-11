@@ -131,3 +131,23 @@ def test_les_lignes_corrompues_sont_ignorees(tmp_path):
         encoding="utf-8")
     mem = memoire.MemoireVectorielle(chemin)
     assert mem.nombre() == 1
+
+
+def test_index_par_eleve_evite_les_scans_globaux(tmp_path):
+    mem = memoire.MemoireVectorielle(tmp_path / "mem.jsonl")
+    mem.ajouter("alice", "Alice aime le football")
+    mem.ajouter("bob", "Bob préfère les sciences")
+    assert set(mem._par_eleve) == {"alice", "bob"}
+    assert len(mem._par_eleve["alice"]) == 1
+    assert "alice aime le football" in mem._cles["alice"]
+
+
+def test_index_par_eleve_reste_correct_apres_quota(tmp_path):
+    mem = memoire.MemoireVectorielle(tmp_path / "mem.jsonl", limite_par_eleve=2)
+    mem.ajouter("alice", "Premier souvenir de football")
+    mem.ajouter("alice", "Deuxieme souvenir de maths")
+    mem.ajouter("alice", "Troisieme souvenir de musique")
+    assert len(mem._par_eleve["alice"]) == 2
+    assert len(mem._cles["alice"]) == 2
+    assert mem.nombre("alice") == 2
+    assert "Premier souvenir de football" not in {s["texte"] for s in mem._par_eleve["alice"]}
