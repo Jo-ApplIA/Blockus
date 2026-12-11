@@ -63,7 +63,7 @@ jobs:
         run: |
           python -m compileall -q training local
           python -m pip install --disable-pip-version-check pytest
-          pytest -q training/test_agent.py training/test_browser_agent.py training/test_code_coach.py bench/test_battle.py
+          pytest -q training/test_agent.py training/test_browser_agent.py training/test_code_coach.py training/test_memoire.py bench/test_battle.py
 
       - name: Installer llama-cpp-python (CPU AVX2, portable) et PyInstaller
         env:
