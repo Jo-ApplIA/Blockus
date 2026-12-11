@@ -66,7 +66,9 @@ def tokeniser(texte):
     texte = _sans_accents(texte).lower().replace("’", "'")
     # Les contractions françaises courantes restent attachées au mot :
     # "j'adore" → "jadore", "l'histoire" → "histoire".
-    texte = re.sub(r"\b(?:j|l|d|qu|c|n|s|t|m)'", "", texte)
+    def _contraction(match):
+        return "j" if match.group(1) == "j" else ""
+    texte = re.sub(r"\b(j|l|d|qu|c|n|s|t|m)'", _contraction, texte)
     mots = []
     for m in re.findall(r"[a-z0-9]+", texte):
         if len(m) < 2 or m in _MOTS_VIDES:
