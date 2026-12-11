@@ -39,7 +39,7 @@ import uuid  # noqa: F401
 import math  # noqa: F401  (fiches.py)
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler  # noqa: F401
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 FROZEN = getattr(sys, "frozen", False)
 EXE_DIR = pathlib.Path(sys.executable if FROZEN else __file__).resolve().parent
 BUNDLE = pathlib.Path(getattr(sys, "_MEIPASS", pathlib.Path(__file__).resolve().parent.parent))
