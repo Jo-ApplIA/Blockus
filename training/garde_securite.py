@@ -129,6 +129,9 @@ _DEVOIR_AIDE_MATHS = [
     r"\b(aide[- ]?moi|help me)\b.*(?:\d+\s*[x×]\s*\d+|\d+\s*[=+\-*/]\s*\d+)",
     r"\b(?:\d+\s*[x×]\s*\d+|\d+\s*[=+\-*/]\s*\d+)\b.*\b(aide|help)\b",
 ]
+_DEVOIR_ACTION = [
+    r"\b(calcul|calcule|calculer|resous|résous|solve|calculate)\b",
+]
 
 
 def est_exercice(texte):
@@ -137,13 +140,13 @@ def est_exercice(texte):
     if not n:
         return False
     # Une question de cours reste une question de cours, même si elle contient
-    # un mot comme « équation ». Le mode devoir s'active pour un exercice réel
-    # ou une demande de résolution, pas pour une définition.
+    # un mot comme « équation » ou « calcul ». Le mode devoir s'active pour un
+    # exercice réel ou une demande de résolution, pas pour une définition.
     if any(re.search(m, n) for m in _QUESTION_COURS):
         return (
-            any(re.search(m, n) for m in _DEVOIR_EXPLICITE)
+            any(re.search(m, n) for m in _DEVOIR_ACTION)
             or any(re.search(m, n) for m in _DEVOIR_AIDE_MATHS)
-        ) and any(re.search(m, n) for m in _DEVOIR_EXPLICITE if "equation" in m or "calcul" in m)
+        )
     if any(re.search(m, n) for m in _DEVOIR_EXPLICITE):
         return True
     return any(re.search(m, n) for m in _DEVOIR_AIDE_MATHS)
