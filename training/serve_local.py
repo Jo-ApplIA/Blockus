@@ -82,6 +82,7 @@ sys.path.insert(0, str(ROOT / "training"))
 from garde_securite import consigne, detecter, devoir_en_cours, note_exercice  # noqa: E402
 from agent import FiltreBalises, analyser, executer_outil, nettoyer, regle_agent  # noqa: E402
 from github_anticheat import contexte as contexte_antitriche  # noqa: E402
+from agent_pool import population_info  # noqa: E402
 import fiches  # noqa: E402  (fiches de cours : data/fiches.json)
 import memoire  # noqa: E402  (mémoire vectorielle locale : data/memoire_local.jsonl)
 FICHES_ON = os.getenv("BLOCKUS_FICHES", "1") != "0"
@@ -105,7 +106,8 @@ _PROMPTS_PERSONA = {
     "collegihein": "prompts/system.collegihein.md",
     "assistant": "prompts/system.assistant.md",
 }
-PERSONA = os.getenv("BLOCKUS_PERSONA", "collegihein").strip().lower()
+BETA_MODE = os.getenv("BLOCKUS_BETA", "0").strip() == "1"
+PERSONA = os.getenv("BLOCKUS_PERSONA", "assistant" if BETA_MODE else "collegihein").strip().lower()
 if "BLOCKUS_SYSTEM_PROMPT" in os.environ:
     _FICHIER_PROMPT = os.environ["BLOCKUS_SYSTEM_PROMPT"]
 else:
@@ -671,6 +673,7 @@ class H(BaseHTTPRequestHandler):
                 "model": MODEL_FILE,
                 "agent": AGENT_ON,
                 "memoire": bool(MEMOIRE_ON and MEMOIRE is not None),
+                "agent_population": population_info() if BETA_MODE else {"enabled": False},
                 "error": _load_error,
             })
             return

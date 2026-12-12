@@ -108,6 +108,9 @@ def _recherche_web(requete):
 
 from browser_agent import executer_navigateur
 from code_coach import executer_codecoach
+from agent_pool import format_team, materialize, population_info
+
+MULTI_AGENT_BETA = os.getenv("BLOCKUS_BETA", "0").strip() == "1"
 
 FETCH_ED = {
     "ed_devoirs": "fetch_homework",
@@ -334,9 +337,62 @@ def _formater(outil, data):
     return (titre + ":\n" + "\n".join("- " + l for l in lignes))[:MAX_CAR_RESULTAT]
 
 
+def _executer_agent_famille(key, argument="", ecoledirecte=None):
+    """Route un agent virtuel vers sa capacité sans créer de processus."""
+    key = (key or "").strip().lower()
+    spec = materialize(key)
+    famille = spec["key"]
+    if famille == "horloge":
+        return _horloge()
+    if famille == "chrono":
+        return (
+            "chrono virtuel : "
+            + (argument or "aucune durée donnée")
+            + " — utilise le temps de l'appareil pour le compte à rebours."
+        )
+    if famille == "calcul":
+        return _calcul(argument)
+    if famille == "web":
+        return _recherche_web(argument)
+    if famille == "code":
+        return executer_codecoach(argument or "languages")
+    if famille == "devoirs":
+        return "agent coach devoirs : accompagne l'élève et ne donne pas la réponse finale."
+    if famille == "cours":
+        return "agent cours : explique la notion demandée sans remplacer le raisonnement de l'élève."
+    if famille == "notes":
+        return _ecole("ed_notes", argument, ecoledirecte)
+    if famille == "emploi_du_temps":
+        return _ecole("ed_cours", argument, ecoledirecte)
+    if famille == "navigateur":
+        return executer_navigateur(argument)
+    if famille == "anti_triche":
+        return "agent anti-triche : vérification GitHub/locale active seulement en bêta."
+    if famille == "memoire":
+        return "agent mémoire : la mémoire est gérée localement par Blockus."
+    if famille in {"traducteur", "resumeur", "verificateur", "general"}:
+        return f"agent {famille} mobilisé : mission reçue ({argument[:240]})."
+    if famille == "emoji":
+        return "🤖"
+    if famille == "pile_ou_face":
+        import secrets
+        return "pile" if secrets.randbelow(2) == 0 else "face"
+    if famille == "de":
+        import secrets
+        return str(secrets.randbelow(6) + 1)
+    if famille == "compliment":
+        return "T'es franchement fort d'avoir pensé à mobiliser cet agent 😎"
+    if famille == "echo":
+        return (argument or "")[:240]
+    if famille == "hasard":
+        return "agent hasard mobilisé — donne-moi des options séparées par des virgules."
+    if famille == "bonjour":
+        return "Bonjour 👋"
+    return f"agent virtuel « {spec['label']} » mobilisé."
+
+
 def executer_outil(nom, argument="", ecoledirecte=None):
-    """Exécute un outil demandé par le modèle et renvoie un texte court.
-    N'échoue jamais : une erreur devient un message compréhensible."""
+    """Exécute un outil ou un agent virtuel demandé par le modèle."""
     argument = (argument or "").strip()
     try:
         if nom == "horloge":
@@ -349,6 +405,18 @@ def executer_outil(nom, argument="", ecoledirecte=None):
             return executer_navigateur(argument)
         if nom == "codecoach":
             return executer_codecoach(argument)
+        if nom in {"agent", "equipe", "agents", "population"}:
+            if not MULTI_AGENT_BETA:
+                return "erreur : la population multi-agent est une fonctionnalité bêta désactivée."
+            if nom == "agent":
+                return _executer_agent_famille(argument or "general", "", ecoledirecte)
+            if nom in {"equipe", "agents"}:
+                return format_team(argument)
+            info = population_info()
+            return (
+                f"{info['virtual_agents']:,} agents virtuels, {info['families']} familles, "
+                f"maximum {info['materialized_per_request_max']} matérialisés par requête."
+            )
         if nom in FETCH_ED:
             return _ecole(nom, argument, ecoledirecte)
     except Exception:  # noqa: BLE001
@@ -358,21 +426,33 @@ def executer_outil(nom, argument="", ecoledirecte=None):
 
 def regle_agent():
     """Règle de style ajoutée au prompt système quand le mode agent est actif."""
-    return (
+    texte = (
         "\n\n─── Mode agent : dire → faire → redire ───\n"
         "Tu peux utiliser des outils pour être précis. Procède toujours dans cet ordre :\n"
         "1. Annonce en UNE phrase courte ce que tu vas faire, en parlant directement à l'élève "
-        "(tutoiement) : « Je regarde tes devoirs sur ÉcoleDirecte, deux secondes ! »\n"
+        "(tutoiement).\n"
         "2. Émets la balise de l'outil, seule sur sa ligne, sans rien inventer autour :\n"
-        "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact, chiffres et + - * / ( ) seulement) ;\n"
-        "   <outil:web: requête> (recherche web : info récente, datée, ou dont tu n'es pas sûr — redise ensuite ce que tu as trouvé) ;\n"
-        "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps des prochains jours).\n"
-        "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ;\n   <outil:navigateur:go URL> ; <outil:navigateur:click SELECTEUR> ; <outil:navigateur:fill SELECTEUR | TEXTE> ;\n"
+        "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact) ;\n"
+        "   <outil:web: requête> (recherche web : info récente, datée, ou dont tu n'es pas sûr) ;\n"
+        "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps).\n"
+        "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ;\n"
+        "   <outil:navigateur:go URL> ; <outil:navigateur:click SELECTEUR> ; <outil:navigateur:fill SELECTEUR | TEXTE> ;\n"
         "   <outil:navigateur:press [SELECTEUR |] TOUCHE> ; <outil:navigateur:wait 500> ; <outil:navigateur:snapshot>.\n"
-        "   Code Coach est réservé aux bêta-testeurs et analyse statiquement le code : il ne doit jamais exécuter\n   du code utilisateur dans le serveur. Le navigateur est limité aux domaines explicitement autorisés, respecte robots.txt et refuse\n"
-        "   les mots de passe, paiements et actions destructrices. Ne cherche jamais à contourner ces règles.\n"
+    )
+    if MULTI_AGENT_BETA:
+        texte += (
+            "   <outil:agent:NOM> mobilise un agent virtuel spécialisé ; "
+            "<outil:equipe:MISSION> choisit une petite équipe ;\n"
+            "   <outil:population> donne la capacité actuelle : la population est virtuelle "
+            "et ne lance pas un million de processus.\n"
+        )
+    texte += (
+        "   Code Coach est réservé aux bêta-testeurs et analyse statiquement le code : il ne doit jamais exécuter "
+        "du code utilisateur dans le serveur. Le navigateur est limité aux domaines explicitement autorisés, "
+        "respecte robots.txt et refuse les mots de passe, paiements et actions destructrices.\n"
         "3. Quand tu reçois « RÉSULTATS DE TES OUTILS », redise en une phrase ce que tu as trouvé, "
         "puis réponds à l'élève en t'appuyant sur ces résultats : ils font autorité, ne les invente pas.\n"
         "Si l'élève n'a pas besoin d'un outil, réponds normalement. N'écris jamais une balise dans ta "
         "réponse finale et n'invente jamais un résultat d'outil."
     )
+    return texte

@@ -139,6 +139,20 @@
       "repository": "lecodeurdu33/applia",
       "note": "Pendant un devoir, la bêta peut vérifier un petit sous-ensemble public du dépôt GitHub Appl'IA pour détecter les signaux de triche. Aucun corrigé ni code source n'est réinjecté dans la réponse ; si GitHub est indisponible, le coaching local continue."
     },
+    "virtualMillionAgentPopulation": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/agent_pool.py",
+        "training/agent.py",
+        "training/test_agent.py",
+        "training/serve_local.py",
+        "prompts/system.assistant.md"
+      ],
+      "note": "Population virtuelle d'un million d'agents logiques. Seuls quelques agents sont matérialisés par requête ; les familles incluent des spécialistes utiles, des outils légers et des agents volontairement inutiles pour démonstration."
+    },
     "assistantIAPrompt": {
       "enabled": true,
       "betaOnly": true,
@@ -149,7 +163,7 @@
         "training/serve_local.py",
         "README.md"
       ],
-      "note": "Persona « Assistant IA » (BLOCKUS_PERSONA=assistant) : Blockus répond comme un assistant IA général (même famille que ChatGPT/Claude) et applique la méthode Collégi'hein dès qu'on lui demande un devoir (il guide, jamais la réponse finale d'un coup). Défaut inchangé : collegihein. Blockus appartient désormais à Joseph (projet perso)."
+      "note": "Persona « Assistant IA » (BLOCKUS_PERSONA=assistant) : Blockus est l'assistant IA général de Joseph et parle de tout sujet autorisé. Pour les devoirs, il applique la méthode Collégi'hein (il guide, jamais la réponse finale d'un coup). Le défaut est désormais assistant."
     },
     "webSearchGratuite": {
       "enabled": true,
