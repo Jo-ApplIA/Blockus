@@ -229,6 +229,17 @@
       ],
       "note": "Parcours progressif multi-langages. Analyse statique uniquement : aucun code utilisateur n'est exécuté dans le serveur Blockus."
     },
+    "smartAgentSelection": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/agent_pool.py",
+        "training/test_agent_pool.py"
+      ],
+      "note": "Sélection des agents virtuels pondérée par pertinence et insensible aux accents, sans matérialiser davantage d'agents."
+    },
     "memoireVectorielle": {
       "enabled": true,
       "betaOnly": true,
