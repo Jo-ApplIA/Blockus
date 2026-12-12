@@ -119,8 +119,11 @@ _EXO_INDICE = [
     r"\b(homework|exercise|solve|calculate)\b",
 ]
 _DEVOIR_EXPLICITE = [
-    r"\b(exo|exercice|devoir|dm|redaction|rédaction|probleme|problème|equation|équation|controle|contrôle|interro|evaluation|évaluation)\b",
+    r"\b(exo|exercice|devoir|dm|redaction|rédaction|probleme|problème|controle|contrôle|interro|evaluation|évaluation)\b",
     r"\b(calcul|calcule|calculer|resous|résous|solve|calculate)\b",
+]
+_QUESTION_COURS = [
+    r"\b(c['’]?est quoi|qu['’]?est-ce que|pourquoi|comment fonctionne|définis|definition|définition|explain|what is|why)\b",
 ]
 _DEVOIR_AIDE_MATHS = [
     r"\b(aide[- ]?moi|help me)\b.*(?:\d+\s*[x×]\s*\d+|\d+\s*[=+\-*/]\s*\d+)",
@@ -133,6 +136,14 @@ def est_exercice(texte):
     n = _norm(texte or "")
     if not n:
         return False
+    # Une question de cours reste une question de cours, même si elle contient
+    # un mot comme « équation ». Le mode devoir s'active pour un exercice réel
+    # ou une demande de résolution, pas pour une définition.
+    if any(re.search(m, n) for m in _QUESTION_COURS):
+        return (
+            any(re.search(m, n) for m in _DEVOIR_EXPLICITE)
+            or any(re.search(m, n) for m in _DEVOIR_AIDE_MATHS)
+        ) and any(re.search(m, n) for m in _DEVOIR_EXPLICITE if "equation" in m or "calcul" in m)
     if any(re.search(m, n) for m in _DEVOIR_EXPLICITE):
         return True
     return any(re.search(m, n) for m in _DEVOIR_AIDE_MATHS)
