@@ -672,7 +672,8 @@ class H(BaseHTTPRequestHandler):
                 "model_loaded": ok,
                 "model": MODEL_FILE,
                 "agent": AGENT_ON,
-                "memoire": bool(MEMOIRE_ON and MEMOIRE is not None),\n                "agent_population": population_info(),
+                "memoire": bool(MEMOIRE_ON and MEMOIRE is not None),
+                "agent_population": population_info() if BETA_MODE else {"enabled": False},
                 "error": _load_error,
             })
             return
