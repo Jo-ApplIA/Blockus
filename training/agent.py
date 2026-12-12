@@ -108,7 +108,9 @@ def _recherche_web(requete):
 
 from browser_agent import executer_navigateur
 from code_coach import executer_codecoach
-from agent_pool import format_team, materialize, population_info, select_agents
+from agent_pool import format_team, materialize, population_info
+
+MULTI_AGENT_BETA = os.getenv("BLOCKUS_BETA", "0").strip() == "1"
 
 FETCH_ED = {
     "ed_devoirs": "fetch_homework",
@@ -403,11 +405,13 @@ def executer_outil(nom, argument="", ecoledirecte=None):
             return executer_navigateur(argument)
         if nom == "codecoach":
             return executer_codecoach(argument)
-        if nom == "agent":
-            return _executer_agent_famille(argument or "general", "", ecoledirecte)
-        if nom in {"equipe", "agents"}:
-            return format_team(argument)
-        if nom == "population":
+        if nom in {"agent", "equipe", "agents", "population"}:
+            if not MULTI_AGENT_BETA:
+                return "erreur : la population multi-agent est une fonctionnalité bêta désactivée."
+            if nom == "agent":
+                return _executer_agent_famille(argument or "general", "", ecoledirecte)
+            if nom in {"equipe", "agents"}:
+                return format_team(argument)
             info = population_info()
             return (
                 f"{info['virtual_agents']:,} agents virtuels, {info['families']} familles, "
