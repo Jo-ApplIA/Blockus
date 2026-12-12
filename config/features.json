@@ -125,6 +125,20 @@
       ],
       "note": "Coaching devoirs renforcé : Blockus guide l'élève sans révéler la réponse finale ni faire la dernière étape. Le mode guidé reste actif sur les réponses courtes d'un exercice ; l'élève doit formuler lui-même la réponse finale."
     },
+    "githubHomeworkAnticheat": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/github_anticheat.py",
+        "training/test_github_anticheat.py",
+        "training/garde_securite.py",
+        "training/serve_local.py"
+      ],
+      "repository": "lecodeurdu33/applia",
+      "note": "Pendant un devoir, la bêta peut vérifier un petit sous-ensemble public du dépôt GitHub Appl'IA pour détecter les signaux de triche. Aucun corrigé ni code source n'est réinjecté dans la réponse ; si GitHub est indisponible, le coaching local continue."
+    },
     "assistantIAPrompt": {
       "enabled": true,
       "betaOnly": true,

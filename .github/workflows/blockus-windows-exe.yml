@@ -17,6 +17,8 @@ on:
       - training/memoire.py
       - training/test_browser_agent.py
       - training/test_memoire.py
+      - training/github_anticheat.py
+      - training/test_github_anticheat.py
       - requirements.txt
       - Dockerfile
       - training/garde_securite.py
@@ -83,6 +85,7 @@ jobs:
           --add-data "training/browser_agent.py;training"
           --add-data "training/code_coach.py;training"
           --add-data "training/memoire.py;training"
+          --add-data "training/github_anticheat.py;training"
           --add-data "training/garde_securite.py;training"
           --add-data "training/fiches.py;training"
           --add-data "data/fiches.json;data"
