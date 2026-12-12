@@ -171,9 +171,15 @@ def test_regle_agent_cite_la_population_multi_agent():
     assert "<outil:population>" in regle
 
 
-def test_agent_virtuel_et_population_sont_executables():
+def test_agent_virtuel_et_population_sont_executables(monkeypatch):
+    monkeypatch.setattr(agent, "MULTI_AGENT_BETA", True)
     assert "/" in agent.executer_outil("agent", "horloge")
     assert "1,000,000 agents" in agent.executer_outil("population")
+
+
+def test_population_refusee_hors_beta(monkeypatch):
+    monkeypatch.setattr(agent, "MULTI_AGENT_BETA", False)
+    assert "fonctionnalité bêta" in agent.executer_outil("population")
 
 
 def test_regle_agent_cite_six_outils():
