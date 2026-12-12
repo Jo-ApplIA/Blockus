@@ -164,6 +164,18 @@ def test_lien_reel_extrait_l_url_duckduckgo():
     assert agent._lien_reel("https://exemple.fr/page") == "https://exemple.fr/page"
 
 
+def test_regle_agent_cite_la_population_multi_agent():
+    regle = agent.regle_agent()
+    assert "<outil:agent:NOM>" in regle
+    assert "<outil:equipe:MISSION>" in regle
+    assert "<outil:population>" in regle
+
+
+def test_agent_virtuel_et_population_sont_executables():
+    assert "Horloge" in agent.executer_outil("agent", "horloge")
+    assert "1,000,000 agents" in agent.executer_outil("population")
+
+
 def test_regle_agent_cite_six_outils():
     regle = agent.regle_agent()
     for outil in ("horloge", "calcul", "web", "ed_devoirs", "ed_notes", "ed_cours"):
