@@ -426,26 +426,33 @@ def executer_outil(nom, argument="", ecoledirecte=None):
 
 def regle_agent():
     """Règle de style ajoutée au prompt système quand le mode agent est actif."""
-    return (
+    texte = (
         "\n\n─── Mode agent : dire → faire → redire ───\n"
         "Tu peux utiliser des outils pour être précis. Procède toujours dans cet ordre :\n"
         "1. Annonce en UNE phrase courte ce que tu vas faire, en parlant directement à l'élève "
-        "(tutoiement) : « Je regarde tes devoirs sur ÉcoleDirecte, deux secondes ! »\n"
+        "(tutoiement).\n"
         "2. Émets la balise de l'outil, seule sur sa ligne, sans rien inventer autour :\n"
-        "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact, chiffres et + - * / ( ) seulement) ;\n"
-        "   <outil:web: requête> (recherche web : info récente, datée, ou dont tu n'es pas sûr — redise ensuite ce que tu as trouvé) ;\n"
-        "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps des prochains jours).\n"
-        "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ;\\n"
-        "   <outil:navigateur:go URL> ; <outil:navigateur:click SELECTEUR> ; <outil:navigateur:fill SELECTEUR | TEXTE> ;\\n"
-        "   <outil:navigateur:press [SELECTEUR |] TOUCHE> ; <outil:navigateur:wait 500> ; <outil:navigateur:snapshot>.\\n"
-        (
-            "   <outil:agent:NOM> mobilise un agent virtuel spécialisé ; <outil:equipe:MISSION> choisit une petite équipe ;\n"
-            "   <outil:population> donne la capacité actuelle : la population est virtuelle et ne lance pas un million de processus.\n"
-        ) if MULTI_AGENT_BETA else ""
-        "   Code Coach est réservé aux bêta-testeurs et analyse statiquement le code : il ne doit jamais exécuter\n   du code utilisateur dans le serveur. Le navigateur est limité aux domaines explicitement autorisés, respecte robots.txt et refuse\n"
-        "   les mots de passe, paiements et actions destructrices. Ne cherche jamais à contourner ces règles.\n"
+        "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact) ;\n"
+        "   <outil:web: requête> (recherche web : info récente, datée, ou dont tu n'es pas sûr) ;\n"
+        "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps).\n"
+        "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ;\n"
+        "   <outil:navigateur:go URL> ; <outil:navigateur:click SELECTEUR> ; <outil:navigateur:fill SELECTEUR | TEXTE> ;\n"
+        "   <outil:navigateur:press [SELECTEUR |] TOUCHE> ; <outil:navigateur:wait 500> ; <outil:navigateur:snapshot>.\n"
+    )
+    if MULTI_AGENT_BETA:
+        texte += (
+            "   <outil:agent:NOM> mobilise un agent virtuel spécialisé ; "
+            "<outil:equipe:MISSION> choisit une petite équipe ;\n"
+            "   <outil:population> donne la capacité actuelle : la population est virtuelle "
+            "et ne lance pas un million de processus.\n"
+        )
+    texte += (
+        "   Code Coach est réservé aux bêta-testeurs et analyse statiquement le code : il ne doit jamais exécuter "
+        "du code utilisateur dans le serveur. Le navigateur est limité aux domaines explicitement autorisés, "
+        "respecte robots.txt et refuse les mots de passe, paiements et actions destructrices.\n"
         "3. Quand tu reçois « RÉSULTATS DE TES OUTILS », redise en une phrase ce que tu as trouvé, "
         "puis réponds à l'élève en t'appuyant sur ces résultats : ils font autorité, ne les invente pas.\n"
         "Si l'élève n'a pas besoin d'un outil, réponds normalement. N'écris jamais une balise dans ta "
         "réponse finale et n'invente jamais un résultat d'outil."
     )
+    return texte
