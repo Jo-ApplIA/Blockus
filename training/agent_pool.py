@@ -127,7 +127,11 @@ def materialize(agent_id_or_key: str) -> dict:
         "key": spec.key,
         "label": spec.label,
         "description": spec.description,
-        "category": specdef _normaliser_tache(task: str) -> str:
+        "category": spec.category,
+    }
+
+
+def _normaliser_tache(task: str) -> str:
     """Normalise les accents et espaces pour une sélection robuste en français."""
     texte = unicodedata.normalize("NFD", str(task or "").lower())
     texte = "".join(c for c in texte if not unicodedata.combining(c))
