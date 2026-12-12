@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.5 « agentique » + assistant IA + web + mémoire.
+# serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.6 « agentique » + coaching devoirs + assistant IA + web + mémoire.
 #
 # Nouveautés v2 (2026-11-13) :
 #   - API compatible Anthropic : POST /v1/messages (JSON ou stream SSE) — l'appli
@@ -33,9 +33,10 @@
 # Nouveautés v2.3 (2026-12-10) — persona « Assistant IA » + recherche web gratuite :
 #   - BLOCKUS_PERSONA=assistant → prompts/system.assistant.md : Blockus devient un
 #     assistant IA général (même famille que ChatGPT/Claude), l'IA de Joseph ;
-#     dès qu'on lui demande un devoir, il applique la méthode Collégi'hein (il
-#     guide, il ne donne JAMAIS la réponse finale d'un coup). Défaut inchangé :
-#     collegihein.
+#     dès qu'on lui demande un devoir, il applique la méthode Collégi'hein.
+#   - Coaching devoirs renforcé : la garde locale détecte les exercices et
+#     maintient le mode guidé sur les réponses courtes ; la réponse finale doit
+#     être formulée par l'élève lui-même. Défaut inchangé : collegihein.
 #   - Nouveau outil agent <outil:web:requête> (training/agent.py) : recherche web
 #     GRATUITE (DuckDuckGo HTML), sans clé API, sans base de données, petit cache
 #     RAM. BLOCKUS_WEB=0 pour la désactiver.
@@ -74,7 +75,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "training"))
-from garde_securite import consigne, detecter, note_exercice  # noqa: E402
+from garde_securite import consigne, detecter, devoir_en_cours, note_exercice  # noqa: E402
 from agent import FiltreBalises, analyser, executer_outil, nettoyer, regle_agent  # noqa: E402
 import fiches  # noqa: E402  (fiches de cours : data/fiches.json)
 import memoire  # noqa: E402  (mémoire vectorielle locale : data/memoire_local.jsonl)
@@ -384,9 +385,14 @@ def _garde(msgs):
             print(f"[fiches] {len(ctx)} car. ajoutés", flush=True)
             msgs[-1] = {"role": "user", "content": msgs[-1]["content"] + ctx}
     if not extra and msgs[-1]["role"] == "user":
+        # Mode devoir : il reste actif sur les réponses courtes tant que
+        # l'élève est en train de résoudre le même exercice. Le modèle reçoit
+        # alors une règle forte : il ne doit jamais faire la dernière étape.
         exo = note_exercice(last, lang)
+        if not exo and devoir_en_cours(msgs):
+            exo = note_exercice("je suis en train de faire mon exercice", lang)
         if exo:
-            print("[exo] « juste la réponse » détecté", flush=True)
+            print("[exo] mode accompagnement strict — réponse finale réservée à l'élève", flush=True)
             msgs[-1] = {"role": "user", "content": msgs[-1]["content"] + exo}
     return msgs
 
