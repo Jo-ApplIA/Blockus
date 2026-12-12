@@ -8,6 +8,7 @@ import pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import agent  # noqa: E402
+import garde_securite  # noqa: E402
 
 
 # ── nettoyer ────────────────────────────────────────────────────────────────
@@ -172,3 +173,30 @@ def test_regle_agent_cite_six_outils():
 def test_web_query_normalization():
     import agent
     assert agent.re.sub(r"\s+", " ", "  bonjour   monde  ".strip()) == "bonjour monde"
+
+
+# ── coaching devoirs ────────────────────────────────────────────────────────
+
+def test_exercice_detecte_sans_demande_de_reponse():
+    assert garde_securite.est_exercice("aide moi avec mon exo de maths")
+    assert garde_securite.est_exercice("résous cette équation : 2x + 6 = 14")
+    assert not garde_securite.est_exercice("c'est quoi une équation ?")
+
+
+def test_devoir_en_cours_conserve_le_mode_guide():
+    messages = [
+        {"role": "user", "content": "aide-moi avec mon exercice : 2x + 6 = 14"},
+        {"role": "assistant", "content": "Commence par isoler le terme en x. À toi !"},
+        {"role": "user", "content": "jsp"},
+    ]
+    assert garde_securite.devoir_en_cours(messages)
+
+
+def test_note_exercice_impose_que_leleve_donne_la_reponse_finale():
+    note = garde_securite.note_exercice("fais mon exercice de maths")
+    assert "JAMAIS la réponse finale" in note
+    assert "réponse finale doit venir de l'élève" in note
+
+
+def test_note_exercice_ne_bloque_pas_une_question_de_cours():
+    assert garde_securite.note_exercice("c'est quoi une équation ?") == ""

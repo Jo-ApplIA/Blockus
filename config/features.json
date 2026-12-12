@@ -1,7 +1,7 @@
 {
   "project": "blockus",
   "site": "blockus.appl-ia.fr",
-  "updated": "2026-12-11",
+  "updated": "2026-12-12",
   "mode": "local — sans API",
   "features": {
     "safeSystemPrompt": {
@@ -110,6 +110,20 @@
         "prompts/system.collegihein.md"
       ],
       "note": "v2.2 agentique : Blockus dit ce qu'il va faire, le fait avec des outils locaux (horloge, calcul, ÉcoleDirecte via le relais), puis redit le résultat à l'élève. Balises <outil:...> jamais visibles par l'élève. BLOCKUS_AGENT=0 pour désactiver ; ÉcoleDirecte s'active quand l'appli envoie le champ `ecoledirecte` de la requête."
+    },
+    "studentFirstHomeworkCoach": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/garde_securite.py",
+        "training/serve_local.py",
+        "training/test_agent.py",
+        "prompts/system.assistant.md",
+        "prompts/system.collegihein.md"
+      ],
+      "note": "Coaching devoirs renforcé : Blockus guide l'élève sans révéler la réponse finale ni faire la dernière étape. Le mode guidé reste actif sur les réponses courtes d'un exercice ; l'élève doit formuler lui-même la réponse finale."
     },
     "assistantIAPrompt": {
       "enabled": true,

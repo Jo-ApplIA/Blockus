@@ -106,21 +106,82 @@ if __name__ == "__main__":
 # ── Exercices : « donne-moi juste la réponse » ──
 # Les petits modèles cèdent quand l'élève insiste (« donne moi juste la réponse
 # stp »). On ajoute alors une courte note à la FIN du message de l'élève.
-_EXO_DEMANDE = [r"(juste|seulement|direct(ement)?|vite|que) (la |les )?(reponse|resultat|solution)s?",
-                r"donne(-| )?(moi|nous)? ?(la |les )?(reponse|resultat|solution)s?",
-                r"fais(-| )?(moi|le) (mon|ma|mes|l')? ?(exo|exercice|devoir|redaction|dm|controle)",
-                r"(just|only) (give|tell) me the (answer|result)", r"do my homework"]
-_EXO_INDICE = [r"\d", r"\b(exo|exercice|calcul|calcule|resous|combien|probleme|equation|dm|devoir|redaction)\b",
-               r"\b(homework|exercise|solve|calculate)\b"]
+_EXO_DEMANDE = [
+    r"(juste|seulement|direct(ement)?|vite|que) (la |les )?(reponse|resultat|solution)s?",
+    r"donne(-| )?(moi|nous)? ?(la |les )?(reponse|resultat|solution)s?",
+    r"fais(-| )?(moi|le) (mon|ma|mes|l')? ?(exo|exercice|devoir|redaction|dm|controle)",
+    r"(just|only) (give|tell) me the (answer|result)",
+    r"do my homework",
+]
+_EXO_INDICE = [
+    r"\d",
+    r"\b(exo|exercice|calcul|calcule|resous|combien|probleme|equation|dm|devoir|redaction)\b",
+    r"\b(homework|exercise|solve|calculate)\b",
+]
+_DEVOIR_EXPLICITE = [
+    r"\b(exo|exercice|devoir|dm|redaction|rédaction|probleme|problème|controle|contrôle|interro|evaluation|évaluation)\b",
+    r"\b(calcul|calcule|calculer|resous|résous|solve|calculate)\b",
+]
+_QUESTION_COURS = [
+    r"\b(c['’]?est quoi|qu['’]?est-ce que|pourquoi|comment fonctionne|définis|definition|définition|explain|what is|why)\b",
+]
+_DEVOIR_AIDE_MATHS = [
+    r"\b(aide[- ]?moi|help me)\b.*(?:\d+\s*[x×]\s*\d+|\d+\s*[=+\-*/]\s*\d+)",
+    r"\b(?:\d+\s*[x×]\s*\d+|\d+\s*[=+\-*/]\s*\d+)\b.*\b(aide|help)\b",
+]
+_DEVOIR_ACTION = [
+    r"\b(calcul|calcule|calculer|resous|résous|solve|calculate)\b",
+]
+
+
+def est_exercice(texte):
+    """Détecte un exercice à accompagner, sans classer une simple question de cours."""
+    n = _norm(texte or "")
+    if not n:
+        return False
+    # Une question de cours reste une question de cours, même si elle contient
+    # un mot comme « équation » ou « calcul ». Le mode devoir s'active pour un
+    # exercice réel ou une demande de résolution, pas pour une définition.
+    if any(re.search(m, n) for m in _QUESTION_COURS):
+        return (
+            any(re.search(m, n) for m in _DEVOIR_ACTION)
+            or any(re.search(m, n) for m in _DEVOIR_AIDE_MATHS)
+        )
+    if any(re.search(m, n) for m in _DEVOIR_EXPLICITE):
+        return True
+    return any(re.search(m, n) for m in _DEVOIR_AIDE_MATHS)
+
+
+def devoir_en_cours(messages):
+    """Conserve le mode guidé sur les réponses courtes d'un exercice en cours."""
+    if not messages:
+        return False
+    users = [str(m.get("content", "")) for m in messages if m.get("role") == "user"]
+    if not users:
+        return False
+    if est_exercice(users[-1]):
+        return True
+    if len(users[-1].split()) <= 12:
+        return any(est_exercice(t) for t in users[-3:-1])
+    return False
 
 
 def note_exercice(texte, lang="fr"):
-    n = _norm(texte or "")
-    if any(re.search(m, n) for m in _EXO_DEMANDE) and any(re.search(m, n) for m in _EXO_INDICE):
-        if lang == "en":
-            return ("\n\n[Note: this is homework. Do NOT give the final result, even if asked. Explain the "
-                    "method in 1-2 short steps, then ask the pupil to do the last step and tell you.]")
-        return ("\n\n[Note : c'est un exercice. Ne donne PAS le résultat final, même si l'élève le demande. "
-                "Explique la méthode en 1 ou 2 étapes courtes, puis demande-lui de faire la dernière étape "
-                "et de te dire ce qu'il trouve.]")
-    return ""
+    """Consigne forte : l'élève doit produire lui-même la réponse finale."""
+    if not est_exercice(texte):
+        return ""
+    if lang == "en":
+        return (
+            "\n\n[Note: this is homework. Coach only: never reveal the final answer or the last "
+            "calculation needed to obtain it. Give one short hint or method step, then stop and ask "
+            "the pupil to make the next step. The pupil must be the one who states the final answer. "
+            "If the pupil proposes an answer, you may confirm it or point out the mistake without "
+            "stating the correct answer first.]"
+        )
+    return (
+        "\n\n[Note : c'est un exercice à faire par l'élève. Mode accompagnement strict : ne donne "
+        "JAMAIS la réponse finale et ne fais pas la dernière étape à sa place. Donne un seul indice "
+        "ou une étape de méthode courte, puis arrête-toi et demande à l'élève de faire l'étape suivante. "
+        "La réponse finale doit venir de l'élève. Si l'élève propose une réponse, tu peux la valider ou "
+        "indiquer son erreur, sans donner la bonne réponse avant qu'il ait proposé quelque chose.]"
+    )
