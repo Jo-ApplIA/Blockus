@@ -106,7 +106,8 @@ _PROMPTS_PERSONA = {
     "collegihein": "prompts/system.collegihein.md",
     "assistant": "prompts/system.assistant.md",
 }
-PERSONA = os.getenv("BLOCKUS_PERSONA", "assistant").strip().lower()
+BETA_MODE = os.getenv("BLOCKUS_BETA", "0").strip() == "1"
+PERSONA = os.getenv("BLOCKUS_PERSONA", "assistant" if BETA_MODE else "collegihein").strip().lower()
 if "BLOCKUS_SYSTEM_PROMPT" in os.environ:
     _FICHIER_PROMPT = os.environ["BLOCKUS_SYSTEM_PROMPT"]
 else:
