@@ -87,6 +87,7 @@ class MemoireVectorielle:
         self._souvenirs = []   # [{"eleve": str, "texte": str, "date": str}]
         self._par_eleve = {}   # eleve → souvenirs (évite les scans globaux)
         self._cles = {}        # eleve → clés de déduplication
+        self._comptes = {}     # eleve → nombre de souvenirs (lecture O(1))
         self._index = {}       # eleve → (idf, [(vecteur, souvenir)])
         self._charger()
 
@@ -113,6 +114,7 @@ class MemoireVectorielle:
                 self._souvenirs.append(souvenir)
                 self._par_eleve.setdefault(eleve, []).append(souvenir)
                 self._cles.setdefault(eleve, set()).add(self._cle(texte))
+                self._comptes[eleve] = len(self._par_eleve[eleve])
         for eleve in self._par_eleve:
             self._reindexer(eleve)
 
@@ -178,11 +180,13 @@ class MemoireVectorielle:
             siens = self._par_eleve.setdefault(eleve, [])
             siens.append(souvenir)
             self._cles.setdefault(eleve, set()).add(cle)
+            self._comptes[eleve] = len(siens)
             if len(siens) > self.limite_par_eleve:
                 # on garde les plus récents au-delà du quota, puis on réécrit tout
                 siens[:] = siens[-self.limite_par_eleve:]
                 self._souvenirs = [s for s in self._souvenirs if s["eleve"] != eleve] + siens
                 self._cles[eleve] = {self._cle(s["texte"]) for s in siens}
+                self._comptes[eleve] = len(siens)
                 self._sauvegarder()
             else:
                 self._ajouter_ligne(souvenir)
@@ -227,11 +231,12 @@ class MemoireVectorielle:
         return ajoutes
 
     def nombre(self, eleve=None):
+        """Retourne le nombre de souvenirs sans rescanner tout le fichier."""
         with self._verrou:
             if eleve is None:
                 return len(self._souvenirs)
             eleve = str(eleve).strip()[:128]
-            return sum(1 for s in self._souvenirs if s["eleve"] == eleve)
+            return self._comptes.get(eleve, 0)
 
 
 def _main():
