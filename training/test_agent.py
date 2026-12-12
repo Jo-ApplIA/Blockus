@@ -164,7 +164,8 @@ def test_lien_reel_extrait_l_url_duckduckgo():
     assert agent._lien_reel("https://exemple.fr/page") == "https://exemple.fr/page"
 
 
-def test_regle_agent_cite_la_population_multi_agent():
+def test_regle_agent_cite_la_population_multi_agent(monkeypatch):
+    monkeypatch.setattr(agent, "MULTI_AGENT_BETA", True)
     regle = agent.regle_agent()
     assert "<outil:agent:NOM>" in regle
     assert "<outil:equipe:MISSION>" in regle
