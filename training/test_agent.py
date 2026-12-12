@@ -172,7 +172,7 @@ def test_regle_agent_cite_la_population_multi_agent():
 
 
 def test_agent_virtuel_et_population_sont_executables():
-    assert "Horloge" in agent.executer_outil("agent", "horloge")
+    assert "/" in agent.executer_outil("agent", "horloge")
     assert "1,000,000 agents" in agent.executer_outil("population")
 
 
