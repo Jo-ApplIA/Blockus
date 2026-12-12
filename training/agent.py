@@ -438,8 +438,10 @@ def regle_agent():
         "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ;\\n"
         "   <outil:navigateur:go URL> ; <outil:navigateur:click SELECTEUR> ; <outil:navigateur:fill SELECTEUR | TEXTE> ;\\n"
         "   <outil:navigateur:press [SELECTEUR |] TOUCHE> ; <outil:navigateur:wait 500> ; <outil:navigateur:snapshot>.\\n"
-        "   <outil:agent:NOM> mobilise un agent virtuel spécialisé ; <outil:equipe:MISSION> choisit une petite équipe ;\\n"
-        "   <outil:population> donne la capacité actuelle : la population est virtuelle et ne lance pas un million de processus.\\n"
+        (
+            "   <outil:agent:NOM> mobilise un agent virtuel spécialisé ; <outil:equipe:MISSION> choisit une petite équipe ;\n"
+            "   <outil:population> donne la capacité actuelle : la population est virtuelle et ne lance pas un million de processus.\n"
+        ) if MULTI_AGENT_BETA else ""
         "   Code Coach est réservé aux bêta-testeurs et analyse statiquement le code : il ne doit jamais exécuter\n   du code utilisateur dans le serveur. Le navigateur est limité aux domaines explicitement autorisés, respecte robots.txt et refuse\n"
         "   les mots de passe, paiements et actions destructrices. Ne cherche jamais à contourner ces règles.\n"
         "3. Quand tu reçois « RÉSULTATS DE TES OUTILS », redise en une phrase ce que tu as trouvé, "
