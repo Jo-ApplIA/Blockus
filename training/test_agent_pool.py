@@ -41,3 +41,11 @@ def test_format_team_ne_crée_pas_un_million_de_processus():
     texte = agent_pool.format_team("donne-moi l'heure")
     assert "1,000,000 agents" in texte
     assert "Horloge" in texte
+
+
+def test_selection_normalise_les_accents_et_priorise_les_specialistes():
+    team = agent_pool.select_agents("vérifie une équation et cherche une information récente")
+    keys = [agent["key"] for agent in team]
+    assert "calcul" in keys
+    assert "web" in keys
+    assert keys.index("calcul") < keys.index("verificateur")
