@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import re
+import unicodedata
 from typing import Iterable
 
 VIRTUAL_AGENT_COUNT = 1_000_000
@@ -126,27 +127,40 @@ def materialize(agent_id_or_key: str) -> dict:
         "key": spec.key,
         "label": spec.label,
         "description": spec.description,
-        "category": spec.category,
-    }
+        "category": specdef _normaliser_tache(task: str) -> str:
+    """Normalise les accents et espaces pour une sélection robuste en français."""
+    texte = unicodedata.normalize("NFD", str(task or "").lower())
+    texte = "".join(c for c in texte if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", texte).strip()
 
 
 def select_agents(task: str, max_agents: int = 6) -> list[dict]:
-    """Sélectionne une petite équipe pertinente sans créer le million d'agents."""
+    """Sélectionne une petite équipe pertinente sans créer le million d'agents.
+
+    Le score privilégie les familles qui correspondent à plusieurs mots-clés
+    ou à une expression longue. Cela évite qu'un tri alphabétique fasse perdre
+    un spécialiste pertinent lorsque la mission demande plusieurs capacités.
+    """
     max_agents = max(1, min(MAX_TEAM_SIZE, int(max_agents)))
-    normalized = (task or "").lower()
-    selected: list[AgentSpec] = []
+    normalized = _normaliser_tache(task)
+    ranked: list[tuple[int, int, AgentSpec]] = []
 
-    for spec in FAMILIES:
-        keywords = _KEYWORDS.get(spec.key, ())
-        if any(keyword in normalized for keyword in keywords):
-            selected.append(spec)
+    for order, spec in enumerate(FAMILIES):
+        score = 0
+        for keyword in _KEYWORDS.get(spec.key, ()):
+            normalized_keyword = _normaliser_tache(keyword)
+            if normalized_keyword and normalized_keyword in normalized:
+                score += 1 + normalized_keyword.count(" ")
+        if score:
+            if spec.category != "inutile":
+                score += 1
+            ranked.append((score, order, spec))
 
-    if not selected:
-        selected = [FAMILIES[0], FAMILIES[13], FAMILIES[14]]
+    if not ranked:
+        ranked = [(1, 0, FAMILIES[0]), (1, 13, FAMILIES[13]), (1, 14, FAMILIES[14])]
 
-    # Déduplication + priorité utile avant les agents gadget.
-    selected.sort(key=lambda s: (s.category == "inutile", s.key))
-    return [materialize(spec.key) for spec in selected[:max_agents]]
+    ranked.sort(key=lambda item: (-item[0], item[1]))
+    return [materialize(spec.key) for _score, _order, spec in ranked[:max_agents]]
 
 
 def population_info() -> dict:
