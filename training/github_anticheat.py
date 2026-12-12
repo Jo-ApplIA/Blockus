@@ -93,25 +93,18 @@ def _json(url):
     return json.loads(_get(url).decode("utf-8", "replace"))
 
 
-def _tree(repo):
-    ref = urllib.parse.quote(_branch(), safe="") if _branch() else ""
-    suffix = f"?ref={ref}" if ref else ""
-    data = _json(f"{API_BASE}/repos/{repo}/git/trees/{suffix.lstrip('?')}")
-    return data
-
-
-def _tree_url(repo):
-    branch = _branch()
-    if branch:
-        return f"{API_BASE}/repos/{repo}/git/trees/{urllib.parse.quote(branch, safe='')}"
-    return f"{API_BASE}/repos/{repo}/git/trees/main"
-
-
 def _paths(repo):
-    data = _json(_tree_url(repo) + "?recursive=1")
+    explicit_branch = _branch()
+    if explicit_branch:
+        branch = explicit_branch
+    else:
+        meta = _json(f"{API_BASE}/repos/{repo}")
+        branch = str(meta.get("default_branch") or "main")
+    data = _json(
+        f"{API_BASE}/repos/{repo}/git/trees/{urllib.parse.quote(branch, safe='')}?recursive=1"
+    )
     if not isinstance(data, dict):
-        return "", []
-    branch = data.get("sha") or _branch() or "main"
+        return branch, []
     entries = data.get("tree") or []
     candidates = []
     for item in entries:
