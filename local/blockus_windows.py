@@ -5,7 +5,7 @@ appelle Blockus à distance (BLOCKUS_BASE_URL + BLOCKUS_API_KEY).
 
 Au premier lancement, l'exe :
   1. crée `blockus-serveur.ini` à côté de lui, avec une clé secrète (BLOCKUS_API_KEY) ;
-  2. télécharge le modèle (Qwen2.5-7B-Instruct q4_K_M, ~4,7 Go) dans `modeles\\` ;
+  2. utilise le modèle Qwen2.5 déjà présent dans `modeles\\` (aucun téléchargement depuis Hugging Face) ;
   3. lance le serveur Blockus (training/serve_local.py) sur le port 8080 ;
   4. ouvre un tunnel Cloudflare (HTTPS) pour que Railway puisse le joindre ;
   5. affiche et écrit dans `A_COPIER_DANS_RAILWAY.txt` l'URL et la clé à copier ;
@@ -50,8 +50,8 @@ CLOUDFLARED_URL = "https://github.com/cloudflare/cloudflared/releases/latest/dow
 
 DEFAUTS = {
     "port": "8080",
-    "modele_repo": "bartowski/Qwen2.5-7B-Instruct-GGUF",
     "modele_fichier": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+    "modele_local": "",
     "threads": "0",
     "contexte": "8192",
     "tunnel": "rapide",
@@ -66,8 +66,9 @@ AIDE_INI = """; Réglages de Blockus-Serveur.exe (relancer l'exe après modifica
 ; port     : port local du serveur Blockus.
 ; threads  : nombre de cœurs CPU utilisés (0 = automatique, cœurs physiques).
 ; contexte : mémoire de conversation en tokens (8192 ; 16 Go de RAM le permettent).
-; modele_repo / modele_fichier : modèle GGUF sur Hugging Face. Plus précis mais
-;            plus lent : Qwen2.5-7B-Instruct-Q5_K_M.gguf (~5,4 Go).
+; modele_fichier : nom du modèle GGUF déjà présent dans le dossier `modeles\\`.
+; modele_local : chemin local facultatif vers un GGUF (absolu ou relatif à l’exe).
+;            Aucun téléchargement automatique de modèle depuis Internet.
 ;
 ; tunnel   : comment Railway joint cette machine :
 ;   rapide  = tunnel Cloudflare gratuit, sans compte. L'URL CHANGE à chaque
@@ -187,16 +188,29 @@ def telecharger(url, dest, nom):
 def preparer_modele(cfg):
     dossier = EXE_DIR / "modeles"
     dossier.mkdir(exist_ok=True)
-    fichier = dossier / cfg["modele_fichier"]
-    if fichier.exists():
-        return fichier
-    libre = shutil.disk_usage(dossier).free / 1e9
-    log(f"Premier lancement : téléchargement du modèle {cfg['modele_fichier']} (~5 Go, espace libre : {libre:.0f} Go)…")
-    if libre < 8:
-        log("ERREUR : il faut au moins 8 Go libres sur ce disque.")
+
+    # Le modèle est désormais géré localement : aucun téléchargement automatique
+    # depuis Hugging Face ou un autre service externe.
+    chemin_cfg = str(cfg.get("modele_local", "") or "").strip()
+    if chemin_cfg:
+        chemin = pathlib.Path(chemin_cfg)
+        if not chemin.is_absolute():
+            chemin = EXE_DIR / chemin
+        if chemin.is_file():
+            return chemin
+        log(f"ERREUR : modele_local introuvable : {chemin}")
         return None
-    url = f"https://huggingface.co/{cfg['modele_repo']}/resolve/main/{cfg['modele_fichier']}"
-    return fichier if telecharger(url, fichier, "modèle") else None
+
+    fichier = dossier / cfg["modele_fichier"]
+    if fichier.is_file():
+        return fichier
+
+    log(
+        "ERREUR : modèle local absent. Place le fichier "
+        f"{cfg['modele_fichier']} dans {dossier} "
+        "ou renseigne modele_local dans blockus-serveur.ini."
+    )
+    return None
 
 
 # ── serveur Blockus (serve_local.py, embarqué dans l'exe) ──
@@ -357,7 +371,7 @@ def main():
     cfg = charger_config()
     modele = preparer_modele(cfg)
     if not modele:
-        log("Impossible de préparer le modèle. Vérifie la connexion Internet puis relance.")
+        log("Impossible de préparer le modèle local. Vérifie le chemin du fichier GGUF puis relance.")
         return 1
     mode = cfg["tunnel"].strip().lower()
     hote = "0.0.0.0" if mode == "aucun" else "127.0.0.1"
