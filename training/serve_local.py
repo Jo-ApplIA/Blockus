@@ -692,7 +692,21 @@ class H(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(html)
             return
-        _json_response(self, 404, {"error": "Route inconnue (GET /, /health)."})
+        if self.path.split("?")[0] in ("/promo", "/promo.html"):
+            # Page de presentation de Blockus v1 (statique, aucun jeton requis).
+            try:
+                html = (ROOT / "web" / "promo-blockus-v1.html").read_bytes()
+            except OSError:
+                _json_response(self, 404, {"error": "web/promo-blockus-v1.html absent."})
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(html)
+            return
+        _json_response(self, 404, {"error": "Route inconnue (GET /, /chat, /promo, /health)."})
 
     def do_POST(self):
         if not self._auth_ok():
