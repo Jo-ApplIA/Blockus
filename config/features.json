@@ -267,6 +267,18 @@
         ".github/workflows/vendor-qwen-model.yml"
       ],
       "note": "Modèle Qwen2.5-7B-Instruct Q4_K_M copié depuis Hugging Face vers GitHub LFS en shards < 2 Go. À l'exécution, Blockus ne télécharge plus le modèle depuis Hugging Face ; le serveur et Blockus-Serveur.exe utilisent uniquement les fichiers du dépôt GitHub/local."
+    },
+    "userStyleAdaptation": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/user_style.py",
+        "training/test_user_style.py",
+        "training/serve_local.py"
+      ],
+      "note": "Apprentissage local de marqueurs de langage courants (ex. wesh, hein, grave) par compte. Aucun message complet ni identifiant brut n'est conservé. Désactivation globale via BLOCKUS_USER_STYLE=0 ou par requête via metadata.user_style=false."
     }
   }
 }
