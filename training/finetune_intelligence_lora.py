@@ -43,7 +43,7 @@ def main():
 
     try:
         import torch
-        from datasets import load_dataset
+        from datasets import Dataset
         from peft import LoraConfig, prepare_model_for_kbit_training
         from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
         from trl import SFTConfig, SFTTrainer
@@ -89,8 +89,9 @@ def main():
         bias="none",
         task_type="CAUSAL_LM",
     )
-    train_dataset = load_dataset("json", data_files=str(train_path), split="train")
-    eval_dataset = load_dataset("json", data_files=str(eval_path), split="train")
+    # Use the validated, de-duplicated rows; never re-load unfiltered raw JSONL.
+    train_dataset = Dataset.from_list(train_rows)
+    eval_dataset = Dataset.from_list(eval_rows)
     config = SFTConfig(
         output_dir=args.output,
         num_train_epochs=args.epochs,
