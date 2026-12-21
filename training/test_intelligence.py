@@ -22,3 +22,15 @@ def test_rule_hides_chain_of_thought():
     assert "mistral" in rule.lower()
     assert "chaîne de pensée" in rule
     assert "Code Coach" in rule
+
+
+def test_router_patterns_and_cache():
+    intelligence.classify_task.cache_clear()
+    assert intelligence.classify_task("corrige ce code Python") == "code"
+    assert intelligence.classify_task("calcule 12 + 8") == "math"
+    assert intelligence.classify_task("quelle est la date aujourd'hui ?") == "factual"
+    assert intelligence.classify_task("écris une chanson") == "creative"
+    first = intelligence.build_rule("Blockus-Qwen2.5-7B.gguf", "corrige ce code Python")
+    second = intelligence.build_rule("Blockus-Qwen2.5-7B.gguf", "corrige ce code Python")
+    assert first == second
+    assert intelligence.build_rule.cache_info().hits >= 1
