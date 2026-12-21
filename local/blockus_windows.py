@@ -191,7 +191,7 @@ def telecharger(url, dest, nom):
 
 MODEL_GITHUB_REPO = "Jo-ApplIA/Blockus"
 MODEL_GITHUB_MANIFEST = "modeles/manifest.json"
-MODEL_GITHUB_FALLBACK_REFS = ("main", "beta/local-qwen-no-hf")
+MODEL_GITHUB_DEFAULT_REF = "main"
 MODEL_VERIFY = os.getenv("BLOCKUS_VERIFY_MODEL", "1") != "0"
 
 
@@ -212,23 +212,14 @@ def _sha256(path):
 
 
 def _charger_manifest_github():
-    refs = []
-    configured = os.getenv("BLOCKUS_MODEL_GITHUB_REF", "").strip()
-    if configured:
-        refs.append(configured)
-    refs.extend(MODEL_GITHUB_FALLBACK_REFS)
-    vus = set()
-    for ref in refs:
-        if not ref or ref in vus:
-            continue
-        vus.add(ref)
-        try:
-            with urllib.request.urlopen(_github_url(ref, MODEL_GITHUB_MANIFEST, raw=True), timeout=30) as r:
-                data = json.loads(r.read())
-            if data.get("sourceOfTruth") == "github" and data.get("github", {}).get("repository") == MODEL_GITHUB_REPO:
-                return ref, data
-        except Exception as e:
-            log(f"  Manifest GitHub indisponible sur {ref} : {e!r}")
+    ref = os.getenv("BLOCKUS_MODEL_GITHUB_REF", "").strip() or MODEL_GITHUB_DEFAULT_REF
+    try:
+        with urllib.request.urlopen(_github_url(ref, MODEL_GITHUB_MANIFEST, raw=True), timeout=30) as r:
+            data = json.loads(r.read())
+        if data.get("sourceOfTruth") == "github" and data.get("github", {}).get("repository") == MODEL_GITHUB_REPO:
+            return ref, data
+    except Exception as e:
+        log(f"  Manifest GitHub indisponible sur {ref} : {e!r}")
     return None, None
 
 
