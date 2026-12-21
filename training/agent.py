@@ -447,8 +447,9 @@ def regle_agent():
             "et ne lance pas un million de processus.\n"
         )
     texte += (
-        "   Code Coach est réservé aux bêta-testeurs et analyse statiquement le code : il ne doit jamais exécuter "
-        "du code utilisateur dans le serveur. Le navigateur est limité aux domaines explicitement autorisés, "
+        "   Code Coach est réservé aux bêta-testeurs. Utilise <outil:codecoach:check LANGAGE | CODE> pour vérifier le code et <outil:codecoach:verify> pour contrôler la suite de régression. "
+        "Ne dis jamais qu'un programme fonctionne s'il n'a pas été vérifié. Le serveur ne doit jamais exécuter du code utilisateur. "
+        "Le navigateur est limité aux domaines explicitement autorisés, "
         "respecte robots.txt et refuse les mots de passe, paiements et actions destructrices.\n"
         "3. Quand tu reçois « RÉSULTATS DE TES OUTILS », redise en une phrase ce que tu as trouvé, "
         "puis réponds à l'élève en t'appuyant sur ces résultats : ils font autorité, ne les invente pas.\n"
