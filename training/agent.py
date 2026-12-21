@@ -435,7 +435,8 @@ def regle_agent():
         "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact) ;\n"
         "   <outil:web: requête> (recherche web : info récente, datée, ou dont tu n'es pas sûr) ;\n"
         "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps).\n"
-        "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ;\n"
+        "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ; <outil:codecoach:verify> ;
+   <outil:codecoach:teach LANGAGE | REGLE | EXEMPLE> pour apprendre une nouvelle règle ; <outil:codecoach:learned LANGAGE> pour relire les connaissances apprises ;\n"
         "   <outil:navigateur:go URL> ; <outil:navigateur:click SELECTEUR> ; <outil:navigateur:fill SELECTEUR | TEXTE> ;\n"
         "   <outil:navigateur:press [SELECTEUR |] TOUCHE> ; <outil:navigateur:wait 500> ; <outil:navigateur:snapshot>.\n"
     )
@@ -447,7 +448,7 @@ def regle_agent():
             "et ne lance pas un million de processus.\n"
         )
     texte += (
-        "   Code Coach est réservé aux bêta-testeurs. Utilise <outil:codecoach:check LANGAGE | CODE> pour vérifier le code et <outil:codecoach:verify> pour contrôler la suite de régression. "
+        "   Code Coach est réservé aux bêta-testeurs. Utilise <outil:codecoach:check LANGAGE | CODE> pour vérifier le code et <outil:codecoach:verify> pour contrôler la suite de régression. Quand l’utilisateur t’enseigne un langage ou une règle, enregistre-la avec <outil:codecoach:teach LANGAGE | REGLE | EXEMPLE> puis relis-la avec <outil:codecoach:learned LANGAGE>. "
         "Ne dis jamais qu'un programme fonctionne s'il n'a pas été vérifié. Le serveur ne doit jamais exécuter du code utilisateur. "
         "Le navigateur est limité aux domaines explicitement autorisés, "
         "respecte robots.txt et refuse les mots de passe, paiements et actions destructrices.\n"
