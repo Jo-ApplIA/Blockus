@@ -16,10 +16,10 @@ CONFIG = json.loads((ROOT / "config" / "intelligence.json").read_text(encoding="
 # Compile the router patterns once. Requests are frequent and the patterns are
 # immutable, so compiling them per message only adds avoidable CPU work.
 _TASK_PATTERNS = {
-    "code": re.compile(r"\\b(python|html|css|javascript|typescript|json|sql|rust|java|c\\+\\+|c#|code|bug|fonction|classe|api)\\b"),
-    "math": re.compile(r"\\b(calcul|équation|equation|math|fraction|pourcentage|dérivée|derivee|intégrale|integrale)\\b"),
-    "factual": re.compile(r"\\b(aujourd'hui|actualité|actu|prix|sorti|date|qui est|quand|où|source)\\b"),
-    "creative": re.compile(r"\\b(chanson|histoire|poème|poeme|idée|idee|scénario|scenario|créatif|creatif)\\b"),
+    "code": re.compile(r"\b(python|html|css|javascript|typescript|json|sql|rust|java|c\+\+|c#|code|bug|fonction|classe|api)\b"),
+    "math": re.compile(r"\b(calcul|équation|equation|math|fraction|pourcentage|dérivée|derivee|intégrale|integrale)\b"),
+    "factual": re.compile(r"\b(aujourd'hui|actualité|actu|prix|sorti|date|qui est|quand|où|source)\b"),
+    "creative": re.compile(r"\b(chanson|histoire|poème|poeme|idée|idee|scénario|scenario|créatif|creatif)\b"),
 }
 
 def enabled(beta_mode: bool) -> bool:
@@ -41,14 +41,9 @@ def detect_model_profile(model_file: str) -> str:
 @lru_cache(maxsize=512)
 def classify_task(text: str) -> str:
     value = (text or "").lower()
-    if re.search(r"\b(python|html|css|javascript|typescript|json|sql|rust|java|c\+\+|c#|code|bug|fonction|classe|api)\b", value):
-        return "code"
-    if re.search(r"\b(calcul|équation|equation|math|fraction|pourcentage|dérivée|derivee|intégrale|integrale)\b", value):
-        return "math"
-    if re.search(r"\b(aujourd'hui|actualité|actu|prix|sorti|date|qui est|quand|où|source)\b", value):
-        return "factual"
-    if re.search(r"\b(chanson|histoire|poème|poeme|idée|idee|scénario|scenario|créatif|creatif)\b", value):
-        return "creative"
+    for task in ("code", "math", "factual", "creative"):
+        if _TASK_PATTERNS[task].search(value):
+            return task
     return "general"
 
 @lru_cache(maxsize=512)
