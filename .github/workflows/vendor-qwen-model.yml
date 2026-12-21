@@ -19,7 +19,7 @@ jobs:
       SOURCE_URL: https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf?download=true
       SOURCE_SIZE: "4683074240"
       SHARD_LIMIT: "1800M"
-      OUTPUT_BASE: modeles/Blockus-Qwen2.5-7B-Instruct-Q4_K_M.gguf
+      OUTPUT_BASE: modeles/Blockus-Qwen2.5-7B-Instruct-Q4_K_M
       REPO: Jo-ApplIA/Blockus
       BRANCH: beta/local-qwen-no-hf
     steps:
