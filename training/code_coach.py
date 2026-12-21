@@ -204,7 +204,7 @@ def lesson(language, topic=None):
 def verification_suite():
     """Regression suite indépendante du modèle : aucune exécution utilisateur."""
     cases = [
-        ("python", "x = 2\\nprint(x)", True),
+        ("python", "x = 2\nprint(x)", True),
         ("python", "def broken(:", False),
         ("html", "<html><body><h1>Salut</h1></body></html>", True),
         ("html", "<div><span></div>", False),
@@ -214,7 +214,7 @@ def verification_suite():
         ("javascript", "function x() {", False),
         ("typescript", "const x: number = 2;", True),
         ("rust", 'fn main() { println!("ok"); }', True),
-        ("go", "package main\\nfunc main() {}", True),
+        ("go", "package main\nfunc main() {}", True),
         ("csharp", "class App { static void Main() {} }", True),
     ]
     failures = []
