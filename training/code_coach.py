@@ -11,6 +11,7 @@ import json
 import re
 from html.parser import HTMLParser
 from pathlib import Path
+from auto_learning import teach, get as get_learned, lesson as learned_lesson
 
 ROOT = Path(__file__).resolve().parents[1]
 CURRICULUM_PATH = ROOT / "data" / "coding_curriculum.json"
@@ -241,6 +242,16 @@ def executer_codecoach(argument):
             return json.dumps(check_code(lang, code), ensure_ascii=False)
         if cmd == "verify":
             return json.dumps(verification_suite(), ensure_ascii=False)
+        if cmd == "teach":
+            lang, sep, payload = rest.partition("|")
+            if not sep:
+                return "erreur : teach attend LANGAGE | REGLE [| EXEMPLE]"
+            fact, sep2, example = payload.partition("|")
+            return json.dumps(teach(lang, fact, example if sep2 else ""), ensure_ascii=False)
+        if cmd == "learned":
+            return json.dumps(get_learned(rest), ensure_ascii=False)
+        if cmd == "learned-lesson":
+            return json.dumps(learned_lesson(rest), ensure_ascii=False)
         return "erreur : commande codecoach inconnue"
     except CodeCoachError as exc:
         return f"erreur : {exc}"
