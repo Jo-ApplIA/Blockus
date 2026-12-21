@@ -13,6 +13,15 @@ from functools import lru_cache
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT / "config" / "intelligence.json").read_text(encoding="utf-8"))
 
+# Compile the router patterns once. Requests are frequent and the patterns are
+# immutable, so compiling them per message only adds avoidable CPU work.
+_TASK_PATTERNS = {
+    "code": re.compile(r"\\b(python|html|css|javascript|typescript|json|sql|rust|java|c\\+\\+|c#|code|bug|fonction|classe|api)\\b"),
+    "math": re.compile(r"\\b(calcul|équation|equation|math|fraction|pourcentage|dérivée|derivee|intégrale|integrale)\\b"),
+    "factual": re.compile(r"\\b(aujourd'hui|actualité|actu|prix|sorti|date|qui est|quand|où|source)\\b"),
+    "creative": re.compile(r"\\b(chanson|histoire|poème|poeme|idée|idee|scénario|scenario|créatif|creatif)\\b"),
+}
+
 def enabled(beta_mode: bool) -> bool:
     return bool(beta_mode and CONFIG.get("enabled_in_beta_only", True))
 
