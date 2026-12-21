@@ -6,7 +6,7 @@ output_dir: outputs/blockus-intelligence-v2
 train_files:
   - data/intelligence_sft_v2.jsonl
 eval_files:
-  - data/intelligence_sft_v2.jsonl
+  - data/intelligence_eval_v2.jsonl
 max_seq_len: 2048
 load_in_4bit: true
 gradient_checkpointing: true
