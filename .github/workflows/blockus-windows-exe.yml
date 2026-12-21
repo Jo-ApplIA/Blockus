@@ -9,6 +9,9 @@ on:
     paths:
       - local/blockus_windows.py
       - training/serve_local.py
+      - training/code_coach.py
+      - training/test_code_coach.py
+      - data/coding_curriculum.json
       - training/agent.py
       - training/test_code_coach.py
       - training/code_coach.py

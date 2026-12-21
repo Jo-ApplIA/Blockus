@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "title": "Blockus Code Academy",
-  "philosophy": "Teach by progression: explain, show a tiny example, ask for a change, check safely, then increase difficulty.",
+  "philosophy": "Apprendre par progression : expliquer, montrer un mini-exemple, demander une modification, vérifier sans exécuter le code utilisateur, puis augmenter la difficulté.",
   "languages": [
     {
       "id": "python",
@@ -12,13 +12,14 @@
         "if",
         "for",
         "while",
-        "functions",
+        "fonctions",
         "lists",
         "dicts",
         "exceptions",
         "modules",
         "classes",
-        "testing"
+        "testing",
+        "asyncio"
       ]
     },
     {
@@ -32,7 +33,8 @@
         "lists",
         "forms",
         "semantic HTML",
-        "accessibility"
+        "accessibility",
+        "SEO de base"
       ]
     },
     {
@@ -45,7 +47,8 @@
         "flexbox",
         "grid",
         "responsive design",
-        "animations"
+        "animations",
+        "variables CSS"
       ]
     },
     {
@@ -60,7 +63,34 @@
         "objects",
         "DOM",
         "events",
+        "async",
+        "modules"
+      ]
+    },
+    {
+      "id": "typescript",
+      "level": 2,
+      "topics": [
+        "types",
+        "interfaces",
+        "generics",
+        "unions",
+        "functions",
+        "classes",
+        "modules",
         "async"
+      ]
+    },
+    {
+      "id": "json",
+      "level": 1,
+      "topics": [
+        "objects",
+        "arrays",
+        "types",
+        "validation",
+        "APIs",
+        "schemas"
       ]
     },
     {
@@ -73,18 +103,8 @@
         "group by",
         "joins",
         "aggregates",
-        "subqueries"
-      ]
-    },
-    {
-      "id": "json",
-      "level": 1,
-      "topics": [
-        "objects",
-        "arrays",
-        "types",
-        "validation",
-        "APIs"
+        "subqueries",
+        "transactions"
       ]
     },
     {
@@ -96,7 +116,20 @@
         "variables",
         "files",
         "exit codes",
-        "scripts"
+        "scripts",
+        "permissions"
+      ]
+    },
+    {
+      "id": "yaml",
+      "level": 2,
+      "topics": [
+        "maps",
+        "lists",
+        "scalars",
+        "indentation",
+        "anchors",
+        "configuration"
       ]
     },
     {
@@ -108,7 +141,9 @@
         "methods",
         "collections",
         "exceptions",
-        "tests"
+        "interfaces",
+        "tests",
+        "streams"
       ]
     },
     {
@@ -121,7 +156,8 @@
         "arrays",
         "structs",
         "memory",
-        "compilation"
+        "compilation",
+        "headers"
       ]
     },
     {
@@ -133,15 +169,113 @@
         "STL",
         "RAII",
         "templates",
+        "smart pointers",
+        "tests"
+      ]
+    },
+    {
+      "id": "csharp",
+      "level": 3,
+      "topics": [
+        "types",
+        "classes",
+        "LINQ",
+        "async",
+        "interfaces",
+        "exceptions",
+        "tests"
+      ]
+    },
+    {
+      "id": "go",
+      "level": 3,
+      "topics": [
+        "packages",
+        "types",
+        "structs",
+        "interfaces",
+        "goroutines",
+        "channels",
+        "tests"
+      ]
+    },
+    {
+      "id": "rust",
+      "level": 3,
+      "topics": [
+        "ownership",
+        "borrowing",
+        "structs",
+        "enums",
+        "traits",
+        "iterators",
+        "async",
+        "tests"
+      ]
+    },
+    {
+      "id": "php",
+      "level": 2,
+      "topics": [
+        "syntax",
+        "types",
+        "arrays",
+        "functions",
+        "classes",
+        "HTTP",
+        "PDO",
+        "security"
+      ]
+    },
+    {
+      "id": "ruby",
+      "level": 2,
+      "topics": [
+        "objects",
+        "blocks",
+        "arrays",
+        "hashes",
+        "classes",
+        "modules",
+        "testing"
+      ]
+    },
+    {
+      "id": "kotlin",
+      "level": 3,
+      "topics": [
+        "types",
+        "null safety",
+        "classes",
+        "collections",
+        "coroutines",
+        "Android",
+        "tests"
+      ]
+    },
+    {
+      "id": "swift",
+      "level": 3,
+      "topics": [
+        "types",
+        "optionals",
+        "structs",
+        "protocols",
+        "collections",
+        "async",
+        "SwiftUI",
         "tests"
       ]
     }
   ],
   "rules": [
-    "Never pretend code was executed if it was only inspected.",
-    "Prefer small runnable examples.",
-    "Explain errors before proposing a correction.",
-    "For school exercises, guide rather than simply dumping the final answer.",
-    "Never execute untrusted code inside the Blockus server process."
+    "Ne jamais prétendre qu'un code a été exécuté si seul un contrôle statique a été réalisé.",
+    "Python et JSON sont validés avec de vrais parseurs ; HTML utilise HTMLParser.",
+    "Pour les autres langages, annoncer clairement quand le contrôle est seulement structurel.",
+    "Préférer de petits exemples et des tests reproductibles.",
+    "Expliquer l'erreur avant de proposer une correction.",
+    "Pour les devoirs, guider plutôt que simplement donner la réponse finale.",
+    "Ne jamais exécuter du code utilisateur non fiable dans le processus Blockus.",
+    "Après une correction générée, demander ou effectuer une nouvelle vérification Code Coach avant de la présenter comme valide."
   ]
 }
