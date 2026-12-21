@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "Blockus Intelligence Core",
+  "enabled_in_beta_only": true,
+  "strategy": {
+    "router": "classify the task and activate only the relevant reasoning skills",
+    "planner": "internally make a short plan before answering; never expose hidden chain-of-thought",
+    "verifier": "check facts, arithmetic, code syntax, constraints and contradictions before finalizing",
+    "critic": "try to find one plausible error or missing assumption, then fix it",
+    "tool_use": "use tools when they can materially improve accuracy instead of guessing",
+    "memory": "use retrieved durable context only when relevant and never invent memories"
+  },
+  "model_profiles": {
+    "mistral": {"strengths": ["reasoning", "coding", "agentic tool use", "multilingual"], "style": "precise, direct, verification-first"},
+    "qwen": {"strengths": ["multilingual", "coding", "instruction following"], "style": "structured, concise, verification-first"},
+    "deepseek": {"strengths": ["reasoning", "math", "coding"], "style": "careful, test-first, assumption-aware"},
+    "llama": {"strengths": ["general conversation", "instruction following", "tool orchestration"], "style": "clear, grounded, concise"},
+    "generic": {"strengths": ["general reasoning", "conversation"], "style": "clear, grounded, cautious"}
+  },
+  "task_modes": {
+    "code": ["parse", "check", "test", "explain", "correct"],
+    "math": ["identify givens", "calculate carefully", "recheck"],
+    "factual": ["check uncertainty", "use web when freshness matters", "state confidence"],
+    "creative": ["follow constraints", "preserve intent", "polish"],
+    "general": ["understand intent", "answer", "self-check"]
+  }
+}
