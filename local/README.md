@@ -5,8 +5,8 @@ qui a 16 Go de RAM rien que pour lui. Railway appelle la VM par un tunnel HTTPS 
 (Cloudflare) avec une clé secrète. Pas de VirtualBox, pas de Docker, pas de Python à installer.
 
 ## 0. Installation express dans C:\lab
-⚠️ Le dépôt est **privé** : `irm https://raw.githubusercontent.com/…` répond **404** (pas d'accès anonyme).
-1. Sur la VM, dans un navigateur **connecté à GitHub** : https://github.com/lecodeurdu33/Blockus/releases/latest
+Le dépôt **Jo-ApplIA/Blockus est public**. Le modèle Blockus est stocké dans GitHub LFS.
+1. Sur la VM, dans un navigateur **connecté à GitHub** : https://github.com/Jo-ApplIA/Blockus/releases/latest
    → cliquer sur **Blockus-Serveur.exe** (il arrive dans « Téléchargements »).
 2. PowerShell **en administrateur**, coller :
    ```powershell
@@ -26,8 +26,8 @@ qui a 16 Go de RAM rien que pour lui. Railway appelle la VM par un tunnel HTTPS 
 
 ## 2. Premier lancement (double-clic)
 1. Il crée `blockus-serveur.ini` avec une **clé secrète** générée au hasard.
-2. Il télécharge le modèle **Qwen2.5-7B-Instruct q4_K_M (~4,7 Go)** dans `modeles\`
-   (une seule fois ; reprend tout seul si la connexion coupe).
+2. Il récupère le modèle **Qwen2.5-7B-Instruct Q4_K_M (~4,68 Go)** depuis `Jo-ApplIA/Blockus/modeles/` (Git LFS), puis le garde dans `modeles\\`.
+   **Aucun téléchargement du modèle depuis Hugging Face n'est effectué par l'exe.**
 3. Il charge Blockus (30 à 120 s), puis ouvre un tunnel Cloudflare.
 4. Il affiche, et écrit dans **`A_COPIER_DANS_RAILWAY.txt`** :
    ```
@@ -87,3 +87,13 @@ depuis la racine du dépôt.
 ## Ancien lanceur (VirtualBox)
 `serveur_local_machinevirtuelle.py` + `vm-setup.sh` : ancienne méthode (Windows hôte →
 VM Ubuntu VirtualBox). Inutile si Blockus tourne directement sur la VM Windows.
+
+
+## Modèle embarqué dans GitHub
+
+Le modèle est découpé en shards GGUF de moins de 2 Go pour respecter la limite Git LFS par fichier.
+`modeles/manifest.json` décrit les shards et leurs SHA-256. Le premier shard est passé à
+llama.cpp, qui retrouve les autres shards dans le même dossier.
+
+En bêta, si les fichiers ne sont pas encore présents sur la machine, Blockus-Serveur.exe peut
+les récupérer directement depuis GitHub et vérifier leur taille et leur SHA-256.
