@@ -435,8 +435,8 @@ def regle_agent():
         "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact) ;\n"
         "   <outil:web: requête> (recherche web : info récente, datée, ou dont tu n'es pas sûr) ;\n"
         "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps).\n"
-        "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ; <outil:codecoach:verify> ;
-   <outil:codecoach:teach LANGAGE | REGLE | EXEMPLE> pour apprendre une nouvelle règle ; <outil:codecoach:learned LANGAGE> pour relire les connaissances apprises ;\n"
+        "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ; <outil:codecoach:verify> ;\\n"
+        "   <outil:codecoach:teach LANGAGE | REGLE | EXEMPLE> pour apprendre une nouvelle règle ; <outil:codecoach:learned LANGAGE> pour relire les connaissances apprises ;\\n"
         "   <outil:navigateur:go URL> ; <outil:navigateur:click SELECTEUR> ; <outil:navigateur:fill SELECTEUR | TEXTE> ;\n"
         "   <outil:navigateur:press [SELECTEUR |] TOUCHE> ; <outil:navigateur:wait 500> ; <outil:navigateur:snapshot>.\n"
     )
