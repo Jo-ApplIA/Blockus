@@ -69,7 +69,8 @@ avec Windows, sous le compte SYSTEM. Les messages vont dans `logs\`. Pour retire
 | `cle_api` | générée | clé secrète = `BLOCKUS_API_KEY` dans Railway |
 | `port` | 8080 | port local |
 | `threads` | 0 (auto) | cœurs CPU utilisés (auto = cœurs physiques) |
-| `modele_fichier` | `Blockus-Qwen2.5-7B-Instruct-Q4_K_M-00001-of-00003.gguf` | premier shard GGUF local dans `modeles\\` |\n| `modele_local` | vide | chemin local facultatif vers le GGUF |
+| `modele_fichier` | `Blockus-Qwen2.5-7B-Instruct-Q4_K_M-00001-of-00003.gguf` | premier shard GGUF local dans `modeles\\` |
+| `modele_local` | vide | chemin local facultatif vers le GGUF |
 | `tunnel` | `rapide` | `rapide`, `token` (URL fixe) ou `aucun` (port ouvert à la main, non chiffré) |
 
 Plus tard, le modèle **entraîné** Collégi'hein (sortie de `training/export_gguf.py`) se met dans
