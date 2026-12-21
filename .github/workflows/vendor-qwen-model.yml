@@ -43,25 +43,31 @@ jobs:
           mkdir -p modeles /tmp/blockus
 
       - name: Check whether the model is already complete
+        id: check
         shell: bash
         run: |
           set -euo pipefail
+          skip=false
           if [[ -f modeles/manifest.json ]]; then
-            python - <<'PY'
+            python - <<'PY' > /tmp/blockus/model_state
           import json
           from pathlib import Path
-          manifest = Path("modeles/manifest.json")
-          data = json.loads(manifest.read_text())
+          data = json.loads(Path("modeles/manifest.json").read_text())
           shards = data.get("shards", [])
-          ok = bool(shards) and all((Path(".") / s["path"]).is_file() for s in shards)
-          if ok:
-              print("MODEL_ALREADY_COMPLETE=1")
-              raise SystemExit(0)
-          print("Manifest présent mais incomplet : synchronisation reprise.")
+          ok = bool(shards) and all(Path(s["path"]).is_file() for s in shards)
+          print("complete" if ok else "incomplete")
           PY
+            if [[ "$(cat /tmp/blockus/model_state)" == "complete" ]]; then
+              echo "Modèle déjà complet dans Git LFS."
+              skip=true
+            else
+              echo "Manifest présent mais incomplet : synchronisation reprise."
+            fi
           fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
 
       - name: Download the upstream GGUF once
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -70,6 +76,7 @@ jobs:
           sha256sum /tmp/blockus/source.gguf | tee /tmp/blockus/source.sha256
 
       - name: Build llama.cpp GGUF splitter
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -78,6 +85,7 @@ jobs:
           cmake --build /tmp/blockus/llama.cpp/build -j 2 --target llama-gguf-split
 
       - name: Split the GGUF below the Git LFS per-file limit
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -101,6 +109,7 @@ jobs:
           PY
 
       - name: Write manifest and hashes
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -153,6 +162,7 @@ jobs:
           PY
 
       - name: Commit each LFS shard separately
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
