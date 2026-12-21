@@ -1,0 +1,193 @@
+name: Vendor Qwen2.5 model into GitHub LFS
+
+on:
+  push:
+    branches:
+      - beta/local-qwen-no-hf
+    paths:
+      - .github/workflows/vendor-qwen-model.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SOURCE_URL: https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf?download=true
+      SOURCE_SIZE: "4683074240"
+      SHARD_LIMIT: "1800M"
+      OUTPUT_BASE: modeles/Blockus-Qwen2.5-7B-Instruct-Q4_K_M.gguf
+      REPO: Jo-ApplIA/Blockus
+      BRANCH: beta/local-qwen-no-hf
+    steps:
+      - name: Checkout minimal
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          lfs: true
+          sparse-checkout: |
+            .gitattributes
+            modeles
+          sparse-checkout-cone-mode: true
+
+      - name: Prepare tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs install --local
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake build-essential curl
+          mkdir -p modeles /tmp/blockus
+
+      - name: Check whether the model is already complete
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f modeles/manifest.json ]]; then
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = Path("modeles/manifest.json")
+          data = json.loads(manifest.read_text())
+          shards = data.get("shards", [])
+          ok = bool(shards) and all((Path(".") / s["path"]).is_file() for s in shards)
+          if ok:
+              print("MODEL_ALREADY_COMPLETE=1")
+              raise SystemExit(0)
+          print("Manifest présent mais incomplet : synchronisation reprise.")
+          PY
+          fi
+
+      - name: Download the upstream GGUF once
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 6 --retry-all-errors --connect-timeout 30             --progress-bar "$SOURCE_URL" -o /tmp/blockus/source.gguf
+          test "$(stat -c '%s' /tmp/blockus/source.gguf)" = "$SOURCE_SIZE"
+          sha256sum /tmp/blockus/source.gguf | tee /tmp/blockus/source.sha256
+
+      - name: Build llama.cpp GGUF splitter
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git /tmp/blockus/llama.cpp
+          cmake -S /tmp/blockus/llama.cpp -B /tmp/blockus/llama.cpp/build             -DCMAKE_BUILD_TYPE=Release             -DLLAMA_BUILD_TOOLS=ON             -DLLAMA_BUILD_TESTS=OFF             -DLLAMA_BUILD_EXAMPLES=OFF             -DLLAMA_BUILD_SERVER=OFF
+          cmake --build /tmp/blockus/llama.cpp/build -j 2 --target llama-gguf-split
+
+      - name: Split the GGUF below the Git LFS per-file limit
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f modeles/Blockus-Qwen2.5-7B-Instruct-Q4_K_M-*.gguf
+          /tmp/blockus/llama.cpp/build/bin/llama-gguf-split             --split-max-size "$SHARD_LIMIT"             /tmp/blockus/source.gguf             "$OUTPUT_BASE"
+
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          shards = sorted(Path("modeles").glob("Blockus-Qwen2.5-7B-Instruct-Q4_K_M-*.gguf"))
+          if not shards:
+              raise SystemExit("Aucun shard GGUF généré.")
+          for p in shards:
+              size = p.stat().st_size
+              print(f"{p}: {size} bytes")
+              if size >= 2_000_000_000:
+                  raise SystemExit(f"Shard trop gros pour GitHub LFS: {p} ({size})")
+              if not re.search(r"-\d{5}-of-\d{5}\.gguf$", p.name):
+                  raise SystemExit(f"Nom de shard inattendu: {p.name}")
+          print(f"{len(shards)} shard(s) prêts.")
+          PY
+
+      - name: Write manifest and hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOL_COMMIT="$(git -C /tmp/blockus/llama.cpp rev-parse HEAD)"
+          SOURCE_SHA256="$(cut -d' ' -f1 /tmp/blockus/source.sha256)"
+          python - <<'PY' "$TOOL_COMMIT" "$SOURCE_SHA256"
+          import hashlib, json, sys
+          from pathlib import Path
+
+          tool_commit = sys.argv[1]
+          source_sha = sys.argv[2]
+          shards = []
+          for path in sorted(Path("modeles").glob("Blockus-Qwen2.5-7B-Instruct-Q4_K_M-*.gguf")):
+              h = hashlib.sha256()
+              with path.open("rb") as f:
+                  for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                      h.update(chunk)
+              shards.append({
+                  "path": str(path).replace("\\", "/"),
+                  "sizeBytes": path.stat().st_size,
+                  "sha256": h.hexdigest()
+              })
+
+          manifest = {
+              "sourceOfTruth": "github",
+              "generatedAt": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+              "github": {
+                  "repository": "Jo-ApplIA/Blockus",
+                  "branch": "beta/local-qwen-no-hf",
+                  "directory": "modeles/",
+                  "lfs": True
+              },
+              "upstream": {
+                  "repository": "bartowski/Qwen2.5-7B-Instruct-GGUF",
+                  "file": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+                  "license": "Apache-2.0",
+                  "sizeBytes": 4683074240,
+                  "sha256": source_sha
+              },
+              "split": {
+                  "tool": "llama-gguf-split",
+                  "toolRepository": "ggml-org/llama.cpp",
+                  "toolCommit": tool_commit,
+                  "maxShardSize": "1800M"
+              },
+              "firstShard": shards[0]["path"],
+              "shards": shards
+          }
+          Path("modeles/manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          PY
+
+      - name: Commit each LFS shard separately
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mapfile -t SHARDS < <(find modeles -maxdepth 1 -type f -name 'Blockus-Qwen2.5-7B-Instruct-Q4_K_M-*.gguf' | sort)
+
+          first=1
+          for shard in "${SHARDS[@]}"; do
+            if git ls-files --error-unmatch -- "$shard" >/dev/null 2>&1; then
+              echo "Déjà versionné : $shard"
+              continue
+            fi
+            git add -- "$shard"
+            if [[ "$first" == "1" ]]; then
+              git add modeles/manifest.json
+              first=0
+            fi
+            git diff --cached --quiet && continue
+            git commit -m "chore(beta): vendor Qwen model shard $(basename "$shard") [skip ci]"
+            git push origin "HEAD:$BRANCH"
+          done
+
+      - name: Final integrity report
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs ls-files
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path("modeles/manifest.json").read_text())
+          missing=[s["path"] for s in m["shards"] if not Path(s["path"]).is_file()]
+          if missing:
+              raise SystemExit(f"Shards manquants: {missing}")
+          print(f"OK: {len(m['shards'])} shards Git LFS présents.")
+          print(f"Premier shard: {m['firstShard']}")
+          PY
