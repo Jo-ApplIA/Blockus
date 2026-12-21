@@ -6,6 +6,13 @@ on:
       - beta/local-qwen-no-hf
     paths:
       - .github/workflows/vendor-qwen-model.yml
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
   workflow_dispatch:
 
 permissions:
