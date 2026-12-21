@@ -161,30 +161,34 @@ jobs:
           Path("modeles/manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
           PY
 
-      - name: Commit each LFS shard separately
+      - name: Commit model shards atomically
         if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mapfile -t SHARDS < <(find modeles -maxdepth 1 -type f -name 'Blockus-Qwen2.5-7B-Instruct-Q4_K_M-*.gguf' | sort)
 
-          first=1
-          for shard in "${SHARDS[@]}"; do
-            if git ls-files --error-unmatch -- "$shard" >/dev/null 2>&1; then
-              echo "Déjà versionné : $shard"
-              continue
+          git add modeles/*.gguf modeles/manifest.json
+          git diff --cached --quiet && {
+            echo "Aucun nouveau shard à publier."
+            exit 0
+          }
+
+          git commit -m "chore(beta): vendor Qwen2.5-7B model in Git LFS [skip ci]"
+
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:$BRANCH"; then
+              echo "Push GitHub réussi."
+              exit 0
             fi
-            git add -- "$shard"
-            if [[ "$first" == "1" ]]; then
-              git add modeles/manifest.json
-              first=0
-            fi
-            git diff --cached --quiet && continue
-            git commit -m "chore(beta): vendor Qwen model shard $(basename "$shard") [skip ci]"
-            git push origin "HEAD:$BRANCH"
+            echo "Branche distante avancée ; rebase puis nouvel essai ($attempt/3)."
+            git fetch origin "$BRANCH"
+            git rebase "origin/$BRANCH"
           done
+
+          echo "Impossible de pousser le modèle après 3 essais."
+          exit 1
 
       - name: Final integrity report
         shell: bash
