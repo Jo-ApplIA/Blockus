@@ -1,0 +1,232 @@
+
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Découvrez Blockus v1 — Appl'IA</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: #0b0b0d;
+    color: #f2f2f0;
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    overflow-x: hidden;
+  }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  main {
+    position: relative; z-index: 1;
+    width: 100%; max-width: 720px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 4vh 20px 48px;
+  }
+  #scene { width: min(92vw, 560px); image-rendering: pixelated; }
+  .kicker {
+    margin-top: 18px;
+    font-size: 14px; font-weight: 600; letter-spacing: 0.08em;
+    color: #e2b96f;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .bb {
+    display: inline-block; width: 20px; height: 20px; line-height: 20px;
+    background: #e53935; color: #fff; font-weight: 800; font-size: 13px;
+    border-radius: 3px;
+  }
+  h1 {
+    margin-top: 10px;
+    font-size: clamp(34px, 8vw, 64px);
+    font-weight: 800; letter-spacing: -0.02em; color: #ffffff;
+  }
+  .sub {
+    margin-top: 14px;
+    font-size: clamp(15px, 3.5vw, 20px);
+    color: #cfcfc9; max-width: 34em;
+  }
+  .sub strong { color: #ffffff; }
+  .cta {
+    margin-top: 34px;
+    display: inline-block; text-decoration: none;
+    background: #1d1d1f; color: #f2f2f0;
+    border: 1px solid #3a3a3d; border-radius: 12px;
+    padding: 15px 30px; font-size: 16px; font-weight: 600;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .cta:hover { background: #2c2c30; transform: translateY(-1px); }
+  .ghost {
+    margin-top: 22px; text-decoration: none;
+    color: #b9b9b2; font-size: 15px;
+  }
+  .ghost:hover { color: #e2b96f; }
+  .foot { margin-top: 46px; color: #6f6f6a; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<main>
+  <canvas id="scene" width="120" height="80" aria-label="Porte pixel art Blockus"></canvas>
+  <p class="kicker"><span class="bb">B</span> NOUVEAU CHEZ APPL'IA</p>
+  <h1>Découvrez Blockus v1</h1>
+  <p class="sub"><strong>Local</strong>, compact et brillant. <strong>Code Academy</strong>, taillé pour le code et les collégiens.</p>
+  <a class="cta" href="/chat">Essayer Blockus v1</a>
+  <a class="ghost" href="https://github.com/Jo-ApplIA/Blockus">Voir le projet sur GitHub →</a>
+  <p class="foot">Blockus, l'agent codeur d'Appl'IA · 100 % local, sans API externe</p>
+</main>
+<script>
+(function () {
+  var GREEN = '#7cb342', GREEN_D = '#4e7a24', ORANGE = '#ff9820', ORANGE_D = '#b25f00';
+  var RED = '#e53935', DARKG = '#2e4a1e', DARKO = '#4a3212';
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Scène : la porte pixel ---------- */
+  var S = document.getElementById('scene');
+  var sc = S.getContext('2d');
+
+  function px(x, y, c, s) { sc.fillStyle = c; sc.fillRect(x, y, s || 1, s || 1); }
+
+  function letterB(x, y, c, s) {
+    var rows = ['110', '101', '110', '101', '110'];
+    for (var j = 0; j < rows.length; j++) {
+      for (var i = 0; i < 3; i++) { if (rows[j][i] === '1') px(x + i * s, y + j * s, c, s); }
+    }
+  }
+
+  var FLAME = [
+    '.....o......',
+    '.....o......',
+    '....oo..g...',
+    '....oo......',
+    '...ooo..g...',
+    '..ooooo.....',
+    '..oOooo..g..',
+    '.oOOoooOo...',
+    '.oOOyyOOOo.g',
+    'oOyyyOOOOo..',
+    'oOyyyyOOOo..',
+    'oOyyyyyOOo..',
+    '.oOyyyOOo...',
+    '.oOOyOOOo...',
+    '..oOOOOo.g..',
+    '...oooo.....',
+    '....oo..g...',
+    '.....o......'
+  ];
+  var FLAME_C = { o: '#ff8f2a', O: '#e05e00', y: '#ffd24a', g: '#9ccc65' };
+
+  function drawScene(beamAlpha) {
+    sc.clearRect(0, 0, 120, 80);
+
+    /* halo derrière la porte */
+    var g = sc.createRadialGradient(60, 44, 4, 60, 44, 58);
+    g.addColorStop(0, 'rgba(255,240,200,' + (0.38 * beamAlpha) + ')');
+    g.addColorStop(0.5, 'rgba(200,160,60,0.10)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    sc.fillStyle = g;
+    sc.fillRect(0, 0, 120, 80);
+
+    /* cadre pointillé extérieur */
+    for (var y = 8; y <= 66; y += 2) { px(33, y, GREEN); px(87, y, ORANGE); }
+    for (var x = 33; x <= 87; x += 2) { px(x, 7, x < 60 ? GREEN : ORANGE); }
+
+    /* montants + linteau */
+    for (var y2 = 9; y2 <= 66; y2++) {
+      px(34, y2, GREEN_D); px(35, y2, GREEN);
+      px(86, y2, ORANGE_D); px(85, y2, ORANGE);
+    }
+    for (var x2 = 34; x2 <= 86; x2++) { px(x2, 9, x2 < 60 ? GREEN : ORANGE); px(x2, 10, x2 < 60 ? GREEN : ORANGE); }
+    px(59, 9, '#6b4a12'); px(60, 9, '#6b4a12');
+
+    /* ouverture sombre */
+    sc.fillStyle = '#050506';
+    sc.fillRect(36, 11, 49, 56);
+
+    /* seuil + lignes au sol */
+    for (var x3 = 34; x3 <= 86; x3++) {
+      px(x3, 67, x3 < 60 ? DARKG : DARKO);
+      px(x3, 68, x3 < 60 ? '#1c2e12' : '#2e1e0c');
+    }
+    for (var x4 = 12; x4 <= 33; x4++) px(x4, 68, 'rgba(124,179,66,0.75)');
+    for (var x5 = 87; x5 <= 104; x5++) px(x5, 68, 'rgba(255,152,32,0.75)');
+
+    /* faisceau de lumière */
+    var bg2 = sc.createLinearGradient(0, 11, 0, 67);
+    bg2.addColorStop(0, 'rgba(255,248,225,' + beamAlpha + ')');
+    bg2.addColorStop(1, 'rgba(255,230,170,' + (beamAlpha * 0.85) + ')');
+    sc.fillStyle = bg2;
+    sc.fillRect(52, 11, 16, 56);
+    sc.fillStyle = 'rgba(255,255,255,' + Math.min(1, beamAlpha * 1.05) + ')';
+    sc.fillRect(56, 11, 8, 56);
+
+    /* logos B au-dessus de la porte */
+    letterB(46, 2, RED, 1);
+    letterB(70, 2, ORANGE, 1);
+
+    /* la brique-mug Blockus (bas gauche) */
+    sc.fillStyle = '#1d3a10'; sc.fillRect(8, 57, 16, 14);
+    sc.fillStyle = '#57942c'; sc.fillRect(9, 58, 14, 12);
+    sc.fillStyle = '#7cb342'; sc.fillRect(9, 58, 14, 3);
+    sc.fillStyle = '#57942c'; sc.fillRect(23, 61, 3, 6);
+    sc.fillStyle = '#0b0b0d'; sc.fillRect(24, 62, 1, 4);
+    letterB(13, 60, RED, 2);
+
+    /* la flamme pixel (bas droite) */
+    for (var j = 0; j < FLAME.length; j++) {
+      for (var i = 0; i < FLAME[j].length; i++) {
+        var ch = FLAME[j][i];
+        if (FLAME_C[ch]) px(94 + i, 50 + j, FLAME_C[ch]);
+      }
+    }
+  }
+
+  drawScene(0.9);
+  if (!reduced) {
+    setInterval(function () { drawScene(0.78 + Math.random() * 0.22); }, 520);
+  }
+
+  /* ---------- Fond : mosaïque de pixels ---------- */
+  var B = document.getElementById('bg');
+  var bc = B.getContext('2d');
+
+  function drawBg() {
+    B.width = window.innerWidth;
+    B.height = window.innerHeight;
+    bc.fillStyle = '#0b0b0d';
+    bc.fillRect(0, 0, B.width, B.height);
+    var cell = 7;
+    for (var y = 0; y < B.height; y += cell) {
+      for (var x = 0; x < B.width; x += cell) {
+        var r = Math.random();
+        var dist = Math.hypot(x - B.width / 2, y - B.height * 0.3) / (B.width * 0.6 + 1);
+        var p = Math.max(0.02, 0.2 - dist * 0.16);
+        if (r < p) {
+          var green = Math.random() < 0.5;
+          bc.fillStyle = green
+            ? 'rgba(60,110,40,' + (0.05 + Math.random() * 0.22) + ')'
+            : 'rgba(150,90,20,' + (0.05 + Math.random() * 0.22) + ')';
+          bc.fillRect(x, y, cell - 1, cell - 1);
+        } else if (r > 0.996) {
+          bc.fillStyle = Math.random() < 0.5 ? '#9ccc65' : '#ffb74d';
+          bc.fillRect(x, y, 2, 2);
+        }
+      }
+    }
+  }
+
+  function twinkle() {
+    for (var k = 0; k < 24; k++) {
+      var x = Math.floor(Math.random() * B.width / 7) * 7;
+      var y = Math.floor(Math.random() * B.height / 7) * 7;
+      bc.fillStyle = Math.random() < 0.5 ? 'rgba(156,204,101,0.5)' : 'rgba(255,183,77,0.5)';
+      bc.fillRect(x + 2, y + 2, 2, 2);
+    }
+  }
+
+  drawBg();
+  window.addEventListener('resize', drawBg);
+  if (!reduced) setInterval(twinkle, 420);
+})();
+</script>
+</body>
+</html>
