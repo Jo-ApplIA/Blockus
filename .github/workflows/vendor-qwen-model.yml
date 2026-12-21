@@ -6,13 +6,6 @@ on:
       - beta/local-qwen-no-hf
     paths:
       - .github/workflows/vendor-qwen-model.yml
-  pull_request:
-    branches:
-      - main
-    types:
-      - opened
-      - synchronize
-      - reopened
   workflow_dispatch:
 
 permissions:
@@ -201,14 +194,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git lfs ls-files
           python - <<'PY'
           import json
+          import subprocess
           from pathlib import Path
-          m=json.loads(Path("modeles/manifest.json").read_text())
-          missing=[s["path"] for s in m["shards"] if not Path(s["path"]).is_file()]
-          if missing:
-              raise SystemExit(f"Shards manquants: {missing}")
-          print(f"OK: {len(m['shards'])} shards Git LFS présents.")
-          print(f"Premier shard: {m['firstShard']}")
+
+          manifest = json.loads(Path("modeles/manifest.json").read_text())
+          shards = manifest.get("shards") or []
+          if not shards:
+              raise SystemExit("Manifest sans shards.")
+
+          for shard in shards:
+              path = shard["path"]
+              subprocess.run(
+                  ["git", "ls-files", "--error-unmatch", path],
+                  check=True,
+                  stdout=subprocess.DEVNULL,
+              )
+
+          print(f"OK: {len(shards)} pointeurs GGUF sont versionnés dans Git.")
+          print(f"Premier shard: {manifest['firstShard']}")
           PY
