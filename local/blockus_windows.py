@@ -5,7 +5,7 @@ appelle Blockus à distance (BLOCKUS_BASE_URL + BLOCKUS_API_KEY).
 
 Au premier lancement, l'exe :
   1. crée `blockus-serveur.ini` à côté de lui, avec une clé secrète (BLOCKUS_API_KEY) ;
-  2. télécharge le modèle (Qwen2.5-7B-Instruct q4_K_M, ~4,7 Go) dans `modeles\\` ;
+  2. utilise le modèle Qwen2.5 déjà présent dans `modeles\\` (aucun téléchargement depuis Hugging Face) ;
   3. lance le serveur Blockus (training/serve_local.py) sur le port 8080 ;
   4. ouvre un tunnel Cloudflare (HTTPS) pour que Railway puisse le joindre ;
   5. affiche et écrit dans `A_COPIER_DANS_RAILWAY.txt` l'URL et la clé à copier ;
@@ -29,6 +29,8 @@ import sys
 import threading
 import time
 import urllib.request
+import urllib.parse
+import hashlib
 
 # Modules utilisés par serve_local.py / garde_securite.py (chargés comme fichiers
 # .py à l'exécution) : on les importe ici pour que PyInstaller les embarque.
@@ -39,7 +41,7 @@ import uuid  # noqa: F401
 import math  # noqa: F401  (fiches.py)
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler  # noqa: F401
 
-VERSION = "1.2.1"
+VERSION = "1.3.0-beta"
 FROZEN = getattr(sys, "frozen", False)
 EXE_DIR = pathlib.Path(sys.executable if FROZEN else __file__).resolve().parent
 BUNDLE = pathlib.Path(getattr(sys, "_MEIPASS", pathlib.Path(__file__).resolve().parent.parent))
@@ -50,8 +52,8 @@ CLOUDFLARED_URL = "https://github.com/cloudflare/cloudflared/releases/latest/dow
 
 DEFAUTS = {
     "port": "8080",
-    "modele_repo": "bartowski/Qwen2.5-7B-Instruct-GGUF",
-    "modele_fichier": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+    "modele_fichier": "Blockus-Qwen2.5-7B-Instruct-Q4_K_M-00001-of-00003.gguf",
+    "modele_local": "",
     "threads": "0",
     "contexte": "8192",
     "tunnel": "rapide",
@@ -66,8 +68,11 @@ AIDE_INI = """; Réglages de Blockus-Serveur.exe (relancer l'exe après modifica
 ; port     : port local du serveur Blockus.
 ; threads  : nombre de cœurs CPU utilisés (0 = automatique, cœurs physiques).
 ; contexte : mémoire de conversation en tokens (8192 ; 16 Go de RAM le permettent).
-; modele_repo / modele_fichier : modèle GGUF sur Hugging Face. Plus précis mais
-;            plus lent : Qwen2.5-7B-Instruct-Q5_K_M.gguf (~5,4 Go).
+; modele_fichier : premier shard GGUF Blockus stocké dans `modeles\\`.
+; modele_local : chemin local facultatif vers un GGUF (absolu ou relatif à l’exe).
+;            Si le modèle manque, l'exe peut le récupérer depuis le dépôt GitHub
+;            Jo-ApplIA/Blockus en utilisant modeles/manifest.json — jamais depuis
+;            Hugging Face.
 ;
 ; tunnel   : comment Railway joint cette machine :
 ;   rapide  = tunnel Cloudflare gratuit, sans compte. L'URL CHANGE à chaque
@@ -184,19 +189,133 @@ def telecharger(url, dest, nom):
     return False
 
 
+MODEL_GITHUB_REPO = "Jo-ApplIA/Blockus"
+MODEL_GITHUB_MANIFEST = "modeles/manifest.json"
+MODEL_GITHUB_FALLBACK_REFS = ("main", "beta/local-qwen-no-hf")
+MODEL_VERIFY = os.getenv("BLOCKUS_VERIFY_MODEL", "1") != "0"
+
+
+def _github_url(ref, path, raw=False):
+    path = "/".join(urllib.parse.quote(p, safe="") for p in path.split("/"))
+    ref = urllib.parse.quote(ref, safe="/")
+    if raw:
+        return f"https://raw.githubusercontent.com/{MODEL_GITHUB_REPO}/{ref}/{path}"
+    return f"https://media.githubusercontent.com/media/{MODEL_GITHUB_REPO}/{ref}/{path}"
+
+
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _charger_manifest_github():
+    refs = []
+    configured = os.getenv("BLOCKUS_MODEL_GITHUB_REF", "").strip()
+    if configured:
+        refs.append(configured)
+    refs.extend(MODEL_GITHUB_FALLBACK_REFS)
+    vus = set()
+    for ref in refs:
+        if not ref or ref in vus:
+            continue
+        vus.add(ref)
+        try:
+            with urllib.request.urlopen(_github_url(ref, MODEL_GITHUB_MANIFEST, raw=True), timeout=30) as r:
+                data = json.loads(r.read())
+            if data.get("sourceOfTruth") == "github" and data.get("github", {}).get("repository") == MODEL_GITHUB_REPO:
+                return ref, data
+        except Exception as e:
+            log(f"  Manifest GitHub indisponible sur {ref} : {e!r}")
+    return None, None
+
+
+def _telecharger_shards_github(dossier):
+    ref, manifest = _charger_manifest_github()
+    if not manifest:
+        return None
+
+    shards = manifest.get("shards") or []
+    if not shards:
+        log("ERREUR : manifest GitHub sans shards.")
+        return None
+
+    log(f"Modèle Blockus trouvé sur GitHub ({ref}) : {len(shards)} shard(s).")
+    for shard in shards:
+        rel = str(shard.get("path") or "").replace("\\", "/").lstrip("/")
+        if not rel.startswith("modeles/") or ".." in pathlib.PurePosixPath(rel).parts:
+            log(f"ERREUR : chemin de shard GitHub invalide : {rel!r}")
+            return None
+        dest = EXE_DIR / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        expected_size = int(shard.get("sizeBytes") or 0)
+        expected_hash = str(shard.get("sha256") or "").lower()
+
+        ok_local = dest.is_file() and (not expected_size or dest.stat().st_size == expected_size)
+        if ok_local and expected_hash and MODEL_VERIFY:
+            try:
+                ok_local = _sha256(dest).lower() == expected_hash
+            except OSError:
+                ok_local = False
+
+        if ok_local:
+            continue
+
+        url = _github_url(ref, rel, raw=False)
+        log(f"Téléchargement GitHub : {rel}…")
+        if not telecharger(url, dest, rel):
+            return None
+        if expected_size and dest.stat().st_size != expected_size:
+            log(f"ERREUR : taille incorrecte pour {dest.name} ({dest.stat().st_size} != {expected_size}).")
+            return None
+        if expected_hash and MODEL_VERIFY:
+            got = _sha256(dest).lower()
+            if got != expected_hash:
+                log(f"ERREUR : SHA-256 incorrect pour {dest.name}.")
+                try:
+                    dest.unlink()
+                except OSError:
+                    pass
+                return None
+
+    first = str(manifest.get("firstShard") or "")
+    if first:
+        candidate = EXE_DIR / first
+    else:
+        candidate = EXE_DIR / str(shards[0].get("path") or "")
+    return candidate if candidate.is_file() else None
+
+
 def preparer_modele(cfg):
     dossier = EXE_DIR / "modeles"
     dossier.mkdir(exist_ok=True)
-    fichier = dossier / cfg["modele_fichier"]
-    if fichier.exists():
-        return fichier
-    libre = shutil.disk_usage(dossier).free / 1e9
-    log(f"Premier lancement : téléchargement du modèle {cfg['modele_fichier']} (~5 Go, espace libre : {libre:.0f} Go)…")
-    if libre < 8:
-        log("ERREUR : il faut au moins 8 Go libres sur ce disque.")
+
+    chemin_cfg = str(cfg.get("modele_local", "") or "").strip()
+    if chemin_cfg:
+        chemin = pathlib.Path(chemin_cfg)
+        if not chemin.is_absolute():
+            chemin = EXE_DIR / chemin
+        if chemin.is_file():
+            return chemin
+        log(f"ERREUR : modele_local introuvable : {chemin}")
         return None
-    url = f"https://huggingface.co/{cfg['modele_repo']}/resolve/main/{cfg['modele_fichier']}"
-    return fichier if telecharger(url, fichier, "modèle") else None
+
+    fichier = dossier / cfg["modele_fichier"]
+    if fichier.is_file():
+        return fichier
+
+    # Bêta : le modèle peut être récupéré depuis le dépôt GitHub LFS de Blockus.
+    modele = _telecharger_shards_github(dossier)
+    if modele:
+        return modele
+
+    log(
+        "ERREUR : modèle Blockus absent. Le manifest GitHub n'est pas disponible "
+        "ou les shards n'ont pas pu être téléchargés."
+    )
+    return None
 
 
 # ── serveur Blockus (serve_local.py, embarqué dans l'exe) ──
@@ -357,7 +476,7 @@ def main():
     cfg = charger_config()
     modele = preparer_modele(cfg)
     if not modele:
-        log("Impossible de préparer le modèle. Vérifie la connexion Internet puis relance.")
+        log("Impossible de préparer le modèle local. Vérifie le chemin du fichier GGUF puis relance.")
         return 1
     mode = cfg["tunnel"].strip().lower()
     hote = "0.0.0.0" if mode == "aucun" else "127.0.0.1"

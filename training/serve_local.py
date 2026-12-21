@@ -46,17 +46,13 @@
 #     RAM. BLOCKUS_WEB=0 pour la désactiver.
 #
 # Usage : python training/serve_local.py   → écoute sur 0.0.0.0:$PORT (défaut 8080)
-# Modèle par défaut (depuis le 19/11/2026) : Qwen2.5-7B-Instruct q4_K_M (Apache-2.0,
-#   ~4,7 Go), bien meilleur en français que Mistral-7B v0.3 (docs/essais/bench_*.md).
-#   Revenir à Mistral : BLOCKUS_GGUF_REPO=lmstudio-community/Mistral-7B-Instruct-v0.3-GGUF
-#   BLOCKUS_GGUF_FILE=Mistral-7B-Instruct-v0.3-Q4_K_M.gguf
-# Variables : BLOCKUS_GGUF_REPO, BLOCKUS_GGUF_FILE, BLOCKUS_AUTH_TOKEN (optionnel :
-#             jeton attendu dans x-api-key / Authorization Bearer), BLOCKUS_THREADS,
-#             HF_HOME (cache du modèle, ex. /data/hf avec un volume Railway),
-#             BLOCKUS_N_BATCH (défaut 512),
-#             BLOCKUS_GGUF_PATH (optionnel : fichier GGUF local, ex. le modèle
-#             Collégi'hein fine-tuné par training/export_gguf.py — prioritaire
-#             sur BLOCKUS_GGUF_REPO/FILE),
+# Modèle par défaut : Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0), vendu dans
+#   modeles/ du dépôt GitHub Jo-ApplIA/Blockus en shards Git LFS.
+#   Le runtime est STRICTEMENT LOCAL : aucun téléchargement Hugging Face.
+# Variables : BLOCKUS_GGUF_PATH (optionnel : fichier GGUF local), BLOCKUS_GGUF_FILE
+#             (nom d'un fichier local), BLOCKUS_AUTH_TOKEN (optionnel : jeton
+#             attendu dans x-api-key / Authorization Bearer), BLOCKUS_THREADS,
+#             BLOCKUS_N_BATCH (défaut 512), BLOCKUS_N_CTX.
 #             BLOCKUS_FICHES=0 pour désactiver les fiches de cours (training/fiches.py),
 #             BLOCKUS_N_CTX (contexte, défaut config/inference.json),
 #             BLOCKUS_GARDE=0 pour désactiver la barrière de sécurité
@@ -117,12 +113,16 @@ SYSTEM = (ROOT / _FICHIER_PROMPT).read_text(encoding="utf-8")
 # son propre prompt système (qui est alors ajouté comme contexte).
 # BLOCKUS_PERSONA=off : le prompt de l'appli remplace tout.
 PERSONA_ON = PERSONA != "off"
-MODEL_GGUF = os.getenv("BLOCKUS_GGUF_REPO", "bartowski/Qwen2.5-7B-Instruct-GGUF")
-MODEL_FILE = os.getenv("BLOCKUS_GGUF_FILE", "Qwen2.5-7B-Instruct-Q4_K_M.gguf")
+MODEL_FILE = os.getenv(
+    "BLOCKUS_GGUF_FILE",
+    "Blockus-Qwen2.5-7B-Instruct-Q4_K_M-00001-of-00003.gguf",
+).strip()
 MODEL_PATH = os.getenv("BLOCKUS_GGUF_PATH", "").strip()
 if MODEL_PATH:
     MODEL_FILE = os.path.basename(MODEL_PATH)
 AUTH_TOKEN = os.getenv("BLOCKUS_AUTH_TOKEN", "").strip()
+MODEL_ROOT = ROOT / "modeles"
+MODEL_SOURCE = "github-lfs/local"
 
 
 def _env_int(name, default, minimum=None, maximum=None):
@@ -200,18 +200,59 @@ _ready = threading.Event()
 _gen_lock = threading.Lock()
 
 
+def _discover_local_model():
+    """Trouve le premier GGUF local sans jamais contacter Hugging Face."""
+    candidates = []
+    if MODEL_PATH:
+        candidates.append(pathlib.Path(MODEL_PATH))
+    candidates.extend([
+        MODEL_ROOT / MODEL_FILE,
+        MODEL_ROOT / "Blockus-Qwen2.5-7B-Instruct-Q4_K_M-00001-of-00003.gguf",
+        ROOT / MODEL_FILE,
+    ])
+
+    seen = set()
+    for candidate in candidates:
+        try:
+            candidate = candidate.expanduser().resolve()
+        except Exception:
+            continue
+        if str(candidate) in seen:
+            continue
+        seen.add(str(candidate))
+        if not candidate.is_file():
+            continue
+        try:
+            head = candidate.read_text(encoding="utf-8", errors="ignore")[:120]
+        except Exception:
+            head = ""
+        if head.startswith("version https://git-lfs.github.com/spec/"):
+            raise RuntimeError(
+                f"Le fichier {candidate} est un pointeur Git LFS non matérialisé. "
+                "Installe/récupère Git LFS ou utilise BLOCKUS_GGUF_PATH vers le vrai GGUF."
+            )
+        return candidate
+    return None
+
+
 def _load_model():
-    global llm, _load_error
+    global llm, _load_error, MODEL_FILE
     try:
         t0 = time.time()
-        print("Chargement du modèle local (sans API)...", MODEL_PATH or f"{MODEL_GGUF} {MODEL_FILE}", flush=True)
+        model_path = _discover_local_model()
+        if model_path is None:
+            raise FileNotFoundError(
+                "Aucun modèle GGUF local trouvé. Attendu : "
+                f"{MODEL_ROOT / MODEL_FILE}. "
+                "Le runtime Blockus est désormais local-only et ne télécharge "
+                "plus de modèle depuis Hugging Face."
+            )
+        MODEL_FILE = model_path.name
+        print("Chargement du modèle local (GitHub LFS/local)...", model_path, flush=True)
         from llama_cpp import Llama
         perf = INFER.get("performance", {})
-        source = ({"model_path": MODEL_PATH} if MODEL_PATH
-                  else {"repo_id": MODEL_GGUF, "filename": MODEL_FILE})
-        loader = Llama if MODEL_PATH else Llama.from_pretrained
-        llm = loader(
-            **source,
+        llm = Llama(
+            model_path=str(model_path),
             n_ctx=N_CTX,
             n_threads=N_THREADS,
             n_threads_batch=N_THREADS,
@@ -671,6 +712,7 @@ class H(BaseHTTPRequestHandler):
                 "status": "error" if _load_error else ("ok" if ok else "loading"),
                 "model_loaded": ok,
                 "model": MODEL_FILE,
+                "model_source": MODEL_SOURCE,
                 "agent": AGENT_ON,
                 "memoire": bool(MEMOIRE_ON and MEMOIRE is not None),
                 "agent_population": population_info() if BETA_MODE else {"enabled": False},

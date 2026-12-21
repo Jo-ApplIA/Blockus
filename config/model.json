@@ -1,7 +1,7 @@
 {
   "project": "blockus",
-  "updated": "2026-11-19",
-  "mode": "local — SANS API (aucun appel externe, aucune clé API)",
+  "updated": "2026-12-21",
+  "mode": "local — modèle vendored dans GitHub LFS, aucun téléchargement Hugging Face à l'exécution",
   "baseModel": {
     "repo": "Qwen/Qwen2.5-7B-Instruct",
     "license": "Apache-2.0",
@@ -31,5 +31,21 @@
     "gguf": "lmstudio-community/Mistral-7B-Instruct-v0.3-GGUF",
     "ram": "~5 Go en GGUF q4_K_M — tourne sur le plan actuel (8 Go)",
     "role": "ancien défaut (jusqu'au 18/11/2026) — français moyen, rôle system ignoré par llama-cpp-python"
+  },
+  "sourceOfTruth": "github",
+  "githubModel": {
+    "repository": "Jo-ApplIA/Blockus",
+    "directory": "modeles/",
+    "lfs": true,
+    "runtime": "local-only",
+    "firstShard": "Blockus-Qwen2.5-7B-Instruct-Q4_K_M-00001-of-00003.gguf",
+    "note": "Le nombre exact de shards est vérifié dans modeles/manifest.json ; tous les shards sont < 2 Go."
+  },
+  "upstream": {
+    "repository": "bartowski/Qwen2.5-7B-Instruct-GGUF",
+    "file": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+    "license": "Apache-2.0",
+    "sizeBytes": 4683074240,
+    "provenanceOnly": "La copie amont sert uniquement à fabriquer les shards GitHub. Le runtime ne contacte plus Hugging Face."
   }
 }

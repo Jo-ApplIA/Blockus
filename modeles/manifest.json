@@ -1,0 +1,41 @@
+{
+  "sourceOfTruth": "github",
+  "generatedAt": "2026-12-21T17:18:58.108367+00:00",
+  "github": {
+    "repository": "Jo-ApplIA/Blockus",
+    "branch": "beta/local-qwen-no-hf",
+    "directory": "modeles/",
+    "lfs": true
+  },
+  "upstream": {
+    "repository": "bartowski/Qwen2.5-7B-Instruct-GGUF",
+    "file": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+    "license": "Apache-2.0",
+    "sizeBytes": 4683074240,
+    "sha256": "65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423"
+  },
+  "split": {
+    "tool": "llama-gguf-split",
+    "toolRepository": "ggml-org/llama.cpp",
+    "toolCommit": "5e6424ef90123734b8e31f952c86c5ff0b709900",
+    "maxShardSize": "1800M"
+  },
+  "firstShard": "modeles/Blockus-Qwen2.5-7B-Instruct-Q4_K_M-00001-of-00003.gguf",
+  "shards": [
+    {
+      "path": "modeles/Blockus-Qwen2.5-7B-Instruct-Q4_K_M-00001-of-00003.gguf",
+      "sizeBytes": 1785536800,
+      "sha256": "a4b526b8e0bad88d9c42f11f5dbbafc9092cb0b66b885f7a496f631a08df8a4a"
+    },
+    {
+      "path": "modeles/Blockus-Qwen2.5-7B-Instruct-Q4_K_M-00002-of-00003.gguf",
+      "sizeBytes": 1666701600,
+      "sha256": "b89362f4d480f0859d06a7964e6925db7526b5cd18cde123cf39cc3ee0ad9270"
+    },
+    {
+      "path": "modeles/Blockus-Qwen2.5-7B-Instruct-Q4_K_M-00003-of-00003.gguf",
+      "sizeBytes": 1230842688,
+      "sha256": "3822332973ddb1047bbc0740168af5a7530fd7c2939e9f02403ad934f05cf71f"
+    }
+  ]
+}

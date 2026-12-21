@@ -1,69 +1,53 @@
----
-license: apache-2.0
-license_link: https://huggingface.co/Qwen/Qwen2.5-7B/blob/main/LICENSE
-language:
-- en
-pipeline_tag: text-generation
-library_name: transformers
----
+# Blockus 🤖
 
-# Qwen2.5-7B
+Blockus est l'IA générale locale d'Appl'IA : chat, code, web, mémoire, outils et orchestration multi-agent.
 
-## Introduction
+## Modèle
 
-Qwen2.5 is the latest series of Qwen large language models. For Qwen2.5, we release a number of base language models and instruction-tuned language models ranging from 0.5 to 72 billion parameters. Qwen2.5 brings the following improvements upon Qwen2:
+La bêta utilise **Qwen2.5-7B-Instruct Q4_K_M** en GGUF.
 
-- Significantly **more knowledge** and has greatly improved capabilities in **coding** and **mathematics**, thanks to our specialized expert models in these domains.
-- Significant improvements in **instruction following**, **generating long texts** (over 8K tokens), **understanding structured data** (e.g, tables), and **generating structured outputs** especially JSON. **More resilient to the diversity of system prompts**, enhancing role-play implementation and condition-setting for chatbots.
-- **Long-context Support** up to 128K tokens and can generate up to 8K tokens.
-- **Multilingual support** for over 29 languages, including Chinese, English, French, Spanish, Portuguese, German, Italian, Russian, Japanese, Korean, Vietnamese, Thai, Arabic, and more. 
+Le modèle est maintenant **copié dans ce dépôt GitHub** avec Git LFS, dans `modeles/`, en plusieurs shards de moins de 2 Go.
 
-**This repo contains the base 7B Qwen2.5 model**, which has the following features:
-- Type: Causal Language Models
-- Training Stage: Pretraining
-- Architecture: transformers with RoPE, SwiGLU, RMSNorm, and Attention QKV bias
-- Number of Parameters: 7.61B
-- Number of Paramaters (Non-Embedding): 6.53B
-- Number of Layers: 28
-- Number of Attention Heads (GQA): 28 for Q and 4 for KV
-- Context Length: 131,072 tokens
+- Source amont : `bartowski/Qwen2.5-7B-Instruct-GGUF`
+- Licence amont : Apache-2.0
+- Source de vérité à l'exécution : **ce dépôt GitHub**
+- Manifest et SHA-256 : `modeles/manifest.json`
+- Aucun téléchargement du modèle depuis Hugging Face au démarrage
+- Le serveur local charge directement le GGUF présent sur disque
 
-**We do not recommend using base language models for conversations.** Instead, you can apply post-training, e.g., SFT, RLHF, continued pretraining, etc., on this model.
+Le workflow `.github/workflows/vendor-qwen-model.yml` ne sert qu'à effectuer la copie initiale et à versionner les shards dans GitHub LFS.
 
-For more details, please refer to our [blog](https://qwenlm.github.io/blog/qwen2.5/), [GitHub](https://github.com/QwenLM/Qwen2.5), and [Documentation](https://qwen.readthedocs.io/en/latest/).
+## Architecture
 
-## Requirements
+`training/serve_local.py` expose :
 
-The code of Qwen2.5 has been in the latest Hugging face `transformers` and we advise you to use the latest version of `transformers`.
+- `/v1/messages` pour l'API compatible Anthropic
+- `/api/chat` pour l'ancienne API
+- `/health` pour la supervision
 
-With `transformers<4.37.0`, you will encounter the following error:
-```
-KeyError: 'qwen2'
-```
+Les fonctions bêta sont isolées derrière les flags existants et restent publiables ensuite via le panneau d'administration **Merge Push**.
 
-## Evaluation & Performance
+## Windows
 
-Detailed evaluation results are reported in this [📑 blog](https://qwenlm.github.io/blog/qwen2.5/).
+`local/Blockus-Serveur.exe` peut faire tourner le modèle directement sur une machine Windows sans GPU.
 
-For requirements on GPU memory and the respective throughput, see results [here](https://qwen.readthedocs.io/en/latest/benchmark/speed_benchmark.html).
+Le lanceur :
+1. cherche le GGUF local ;
+2. peut récupérer les shards manquants depuis **GitHub LFS** ;
+3. vérifie leur taille et leur SHA-256 ;
+4. démarre le serveur local ;
+5. garde le tunnel Cloudflare séparé de la gestion du modèle.
 
-## Citation
+## Tests
 
-If you find our work helpful, feel free to give us a cite.
+La CI vérifie notamment que le runtime n'utilise plus `from_pretrained`, qu'aucune URL de modèle Hugging Face n'est appelée par le serveur/launcher, et que la fonctionnalité reste **beta-only**.
 
-```
-@misc{qwen2.5,
-    title = {Qwen2.5: A Party of Foundation Models},
-    url = {https://qwenlm.github.io/blog/qwen2.5/},
-    author = {Qwen Team},
-    month = {September},
-    year = {2024}
-}
+## Bêta
 
-@article{qwen2,
-      title={Qwen2 Technical Report}, 
-      author={An Yang and Baosong Yang and Binyuan Hui and Bo Zheng and Bowen Yu and Chang Zhou and Chengpeng Li and Chengyuan Li and Dayiheng Liu and Fei Huang and Guanting Dong and Haoran Wei and Huan Lin and Jialong Tang and Jialin Wang and Jian Yang and Jianhong Tu and Jianwei Zhang and Jianxin Ma and Jin Xu and Jingren Zhou and Jinze Bai and Jinzheng He and Junyang Lin and Kai Dang and Keming Lu and Keqin Chen and Kexin Yang and Mei Li and Mingfeng Xue and Na Ni and Pei Zhang and Peng Wang and Ru Peng and Rui Men and Ruize Gao and Runji Lin and Shijie Wang and Shuai Bai and Sinan Tan and Tianhang Zhu and Tianhao Li and Tianyu Liu and Wenbin Ge and Xiaodong Deng and Xiaohuan Zhou and Xingzhang Ren and Xinyu Zhang and Xipin Wei and Xuancheng Ren and Yang Fan and Yang Yao and Yichang Zhang and Yu Wan and Yunfei Chu and Yuqiong Liu and Zeyu Cui and Zhenru Zhang and Zhihao Fan},
-      journal={arXiv preprint arXiv:2407.10671},
-      year={2024}
-}
-```
+Cette évolution est développée dans la branche `beta/local-qwen-no-hf` et dans la PR #16. Elle n'est pas fusionnée dans `main`.
+
+Voir aussi :
+- `modeles/README.md`
+- `config/model.json`
+- `config/features.json`
+- `local/README.md`
