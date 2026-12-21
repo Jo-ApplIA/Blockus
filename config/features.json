@@ -1,7 +1,7 @@
 {
   "project": "blockus",
   "site": "blockus.appl-ia.fr",
-  "updated": "2026-12-12",
+  "updated": "2026-12-21",
   "mode": "local — sans API",
   "features": {
     "safeSystemPrompt": {
@@ -251,6 +251,22 @@
         "training/serve_local.py"
       ],
       "note": "Mémoire vectorielle 100 % locale (TF-IDF + JSONL, zéro database, zéro API) : le serveur stocke lui-même les <memory:...> et réinjecte à chaque question les souvenirs liés, séparés par élève (metadata.user_id). BLOCKUS_MEMOIRE=0 pour désactiver ; /health signale l'état."
+    },
+    "githubVendoredModel": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        ".gitattributes",
+        "modeles/",
+        "training/serve_local.py",
+        "training/test_model_source.py",
+        "local/blockus_windows.py",
+        "config/model.json",
+        ".github/workflows/vendor-qwen-model.yml"
+      ],
+      "note": "Modèle Qwen2.5-7B-Instruct Q4_K_M copié depuis Hugging Face vers GitHub LFS en shards < 2 Go. À l'exécution, Blockus ne télécharge plus le modèle depuis Hugging Face ; le serveur et Blockus-Serveur.exe utilisent uniquement les fichiers du dépôt GitHub/local."
     }
   }
 }
