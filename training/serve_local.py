@@ -80,6 +80,7 @@ from agent import FiltreBalises, analyser, executer_outil, nettoyer, regle_agent
 from github_anticheat import contexte as contexte_antitriche  # noqa: E402
 from agent_pool import population_info  # noqa: E402
 from intelligence import build_rule, enabled as intelligence_enabled  # noqa: E402
+from user_style import build_rule as build_user_style_rule, enabled as user_style_enabled  # noqa: E402
 import fiches  # noqa: E402  (fiches de cours : data/fiches.json)
 import memoire  # noqa: E402  (mémoire vectorielle locale : data/memoire_local.jsonl)
 FICHES_ON = os.getenv("BLOCKUS_FICHES", "1") != "0"
@@ -379,7 +380,9 @@ def _build_messages(body):
         txt = _text_of(m.get("content"))
         if txt:
             msgs.append({"role": role, "content": txt})
-    msgs = _garde(_limiter_contexte(msgs))
+    msgs = _limiter_contexte(msgs)
+    original_user_text = msgs[-1]["content"] if msgs and msgs[-1]["role"] == "user" else ""
+    msgs = _garde(msgs)
     if INTELLIGENCE_ON and intelligence_enabled(BETA_MODE) and msgs and msgs[-1]["role"] == "user":
         # Inject the adaptive rule at the end of the user turn so the stable
         # system prefix remains cache-friendly for llama.cpp.
@@ -389,6 +392,26 @@ def _build_messages(body):
             print("[intelligence] mode adaptatif activé", flush=True)
         except Exception as exc:
             print("[intelligence] couche ignorée :", type(exc).__name__, flush=True)
+
+    metadata = body.get("metadata") if isinstance(body.get("metadata"), dict) else {}
+    style_allowed = metadata.get("user_style", metadata.get("style_adaptation", True)) is not False
+    if (
+        msgs and msgs[-1]["role"] == "user"
+        and user_style_enabled(BETA_MODE)
+        and style_allowed
+    ):
+        try:
+            user_id = str(metadata.get("user_id") or "").strip()
+            style_rule = build_user_style_rule(
+                user_id, original_user_text,
+                beta_mode=BETA_MODE, is_enabled=True,
+            )
+            if style_rule:
+                msgs[-1] = {"role": "user", "content": msgs[-1]["content"] + style_rule}
+                print("[style] adaptation légère activée", flush=True)
+        except Exception as exc:
+            # Style learning is optional: never make an otherwise valid request fail.
+            print("[style] couche ignorée :", type(exc).__name__, flush=True)
     return msgs
 
 
@@ -727,6 +750,8 @@ class H(BaseHTTPRequestHandler):
                 "model_source": MODEL_SOURCE,
                 "agent": AGENT_ON,
                 "memoire": bool(MEMOIRE_ON and MEMOIRE is not None),
+                "intelligence_core": bool(INTELLIGENCE_ON and intelligence_enabled(BETA_MODE)),
+                "user_style_adaptation": bool(user_style_enabled(BETA_MODE)),
                 "agent_population": population_info() if BETA_MODE else {"enabled": False},
                 "error": _load_error,
             })

@@ -267,6 +267,42 @@
         ".github/workflows/vendor-qwen-model.yml"
       ],
       "note": "Modèle Qwen2.5-7B-Instruct Q4_K_M copié depuis Hugging Face vers GitHub LFS en shards < 2 Go. À l'exécution, Blockus ne télécharge plus le modèle depuis Hugging Face ; le serveur et Blockus-Serveur.exe utilisent uniquement les fichiers du dépôt GitHub/local."
+    },
+    "intelligenceCore": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "config/intelligence.json",
+        "training/intelligence.py",
+        "training/test_intelligence.py",
+        "prompts/system.assistant.md",
+        "training/serve_local.py",
+        "data/intelligence_sft_v2.jsonl",
+        "data/intelligence_eval_v2.jsonl",
+        "training/finetune_intelligence_lora.py"
+      ],
+      "inspirations": [
+        "Mistral",
+        "Qwen",
+        "DeepSeek",
+        "Llama"
+      ],
+      "note": "Routage adaptatif, vérification, données SFT originales et fine-tuning QLoRA local. Aucune copie des poids ni des prompts privés d'autres modèles."
+    },
+    "userStyleAdaptation": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/user_style.py",
+        "training/test_user_style.py",
+        "training/serve_local.py",
+        "prompts/system.assistant.md"
+      ],
+      "note": "Apprentissage local de marqueurs familiers autorisés (ex. wesh, hein, grave) par compte. Aucun message complet ni identifiant brut n'est conservé. Désactivation globale via BLOCKUS_USER_STYLE=0 ou par requête via metadata.user_style=false."
     }
   }
 }

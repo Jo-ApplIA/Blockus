@@ -8,20 +8,79 @@
     "verifier": "check facts, arithmetic, code syntax, constraints and contradictions before finalizing",
     "critic": "try to find one plausible error or missing assumption, then fix it",
     "tool_use": "use tools when they can materially improve accuracy instead of guessing",
-    "memory": "use retrieved durable context only when relevant and never invent memories"
+    "memory": "use retrieved durable context only when relevant and never invent memories",
+    "personalization": "learn only allow-listed, harmless conversational markers per user; store aggregate counts, never raw messages; keep serious topics clear and respectful",
+    "training": "use original SFT examples and an independent hold-out evaluation; never replace the base model unless quality and safety gates pass"
   },
   "model_profiles": {
-    "mistral": {"strengths": ["reasoning", "coding", "agentic tool use", "multilingual"], "style": "precise, direct, verification-first"},
-    "qwen": {"strengths": ["multilingual", "coding", "instruction following"], "style": "structured, concise, verification-first"},
-    "deepseek": {"strengths": ["reasoning", "math", "coding"], "style": "careful, test-first, assumption-aware"},
-    "llama": {"strengths": ["general conversation", "instruction following", "tool orchestration"], "style": "clear, grounded, concise"},
-    "generic": {"strengths": ["general reasoning", "conversation"], "style": "clear, grounded, cautious"}
+    "mistral": {
+      "strengths": [
+        "reasoning",
+        "coding",
+        "agentic tool use",
+        "multilingual"
+      ],
+      "style": "precise, direct, verification-first"
+    },
+    "qwen": {
+      "strengths": [
+        "multilingual",
+        "coding",
+        "instruction following"
+      ],
+      "style": "structured, concise, verification-first"
+    },
+    "deepseek": {
+      "strengths": [
+        "reasoning",
+        "math",
+        "coding"
+      ],
+      "style": "careful, test-first, assumption-aware"
+    },
+    "llama": {
+      "strengths": [
+        "general conversation",
+        "instruction following",
+        "tool orchestration"
+      ],
+      "style": "clear, grounded, concise"
+    },
+    "generic": {
+      "strengths": [
+        "general reasoning",
+        "conversation"
+      ],
+      "style": "clear, grounded, cautious"
+    }
   },
   "task_modes": {
-    "code": ["parse", "check", "test", "explain", "correct"],
-    "math": ["identify givens", "calculate carefully", "recheck"],
-    "factual": ["check uncertainty", "use web when freshness matters", "state confidence"],
-    "creative": ["follow constraints", "preserve intent", "polish"],
-    "general": ["understand intent", "answer", "self-check"]
+    "code": [
+      "parse",
+      "check",
+      "test",
+      "explain",
+      "correct"
+    ],
+    "math": [
+      "identify givens",
+      "calculate carefully",
+      "recheck"
+    ],
+    "factual": [
+      "check uncertainty",
+      "use web when freshness matters",
+      "state confidence"
+    ],
+    "creative": [
+      "follow constraints",
+      "preserve intent",
+      "polish"
+    ],
+    "general": [
+      "understand intent",
+      "answer",
+      "self-check"
+    ]
   }
 }

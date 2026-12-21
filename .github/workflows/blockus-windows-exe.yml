@@ -9,6 +9,16 @@ on:
     paths:
       - local/blockus_windows.py
       - training/serve_local.py
+      - training/config.intelligence.v2.yaml
+      - data/intelligence_eval_v2.jsonl
+      - data/intelligence_sft_v2.jsonl
+      - training/finetune_intelligence_lora.py
+      - training/prepare_sft.py
+      - training/test_prepare_sft.py
+      - training/test_intelligence.py
+      - training/test_intelligence_data.py
+      - training/test_user_style.py
+      - training/user_style.py
       - training/code_coach.py
       - training/test_code_coach.py
       - data/coding_curriculum.json
@@ -40,6 +50,16 @@ on:
     paths:
       - local/blockus_windows.py
       - training/serve_local.py
+      - training/config.intelligence.v2.yaml
+      - data/intelligence_eval_v2.jsonl
+      - data/intelligence_sft_v2.jsonl
+      - training/finetune_intelligence_lora.py
+      - training/prepare_sft.py
+      - training/test_prepare_sft.py
+      - training/test_intelligence.py
+      - training/test_intelligence_data.py
+      - training/test_user_style.py
+      - training/user_style.py
       - Dockerfile
       - requirements.txt
       - training/test_browser_agent.py
@@ -73,7 +93,7 @@ jobs:
         run: |
           python -m compileall -q training local
           python -m pip install --disable-pip-version-check pytest
-          pytest -q training/test_agent.py training/test_agent_pool.py training/test_browser_agent.py training/test_code_coach.py training/test_memoire.py training/test_model_source.py bench/test_battle.py
+          pytest -q training/test_agent.py training/test_agent_pool.py training/test_browser_agent.py training/test_code_coach.py training/test_memoire.py training/test_model_source.py training/test_intelligence.py training/test_user_style.py training/test_prepare_sft.py training/test_intelligence_data.py bench/test_battle.py
 
       - name: Installer llama-cpp-python (CPU AVX2, portable) et PyInstaller
         env:
@@ -87,6 +107,7 @@ jobs:
         run: >
           pyinstaller --noconfirm --onefile --console --name Blockus-Serveur
           --add-data "training/serve_local.py;training"
+          --add-data "training/user_style.py;training"
           --add-data "training/agent.py;training"
           --add-data "training/browser_agent.py;training"
           --add-data "training/code_coach.py;training"
