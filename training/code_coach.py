@@ -75,7 +75,7 @@ def _balanced_delimiters(code: str):
         if quote:
             if escape:
                 escape = False
-            elif ch == "\\\\":
+            elif ch == "\\":
                 escape = True
             elif ch == quote:
                 quote = None
