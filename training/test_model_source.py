@@ -26,3 +26,8 @@ def test_vendored_model_feature_is_beta_only():
 def test_lfs_rules_track_gguf():
     attrs = (ROOT / ".gitattributes").read_text(encoding="utf-8")
     assert "*.gguf filter=lfs diff=lfs merge=lfs -text" in attrs
+
+
+def test_runtime_requirements_have_no_huggingface_client():
+    requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert "huggingface_hub" not in requirements
