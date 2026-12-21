@@ -17,6 +17,14 @@ Le modèle est maintenant **copié dans ce dépôt GitHub** avec Git LFS, dans `
 
 Le workflow `.github/workflows/vendor-qwen-model.yml` ne sert qu'à effectuer la copie initiale et à versionner les shards dans GitHub LFS.
 
+## Intelligence Core (bêta)
+
+La branche bêta ajoute un routeur de tâches, des consignes de vérification et un profil de style léger par utilisateur. Blockus s'inspire d'idées publiques associées à Mistral (agents), Qwen (multilingue et code), DeepSeek (vérification) et Llama (suivi d'instructions), sans copier leurs poids ni leurs éléments privés.
+
+Le profil de style ne conserve que des compteurs d'expressions familières autorisées, isolés par un hash de l'identifiant utilisateur. Aucun message complet, faute, identifiant brut ou information personnelle n'est enregistré. Désactivation globale : `BLOCKUS_USER_STYLE=0`. Désactivation par requête : `metadata.user_style=false`. Le fichier local généré est ignoré par Git ; sur Railway, utiliser `BLOCKUS_STYLE_PATH` pour le placer sur un volume persistant.
+
+Le fine-tuning LoRA reste une étape séparée : le modèle de base Transformers doit être fourni localement et le résultat doit réussir les évaluations avant tout remplacement du GGUF.
+
 ## Architecture
 
 `training/serve_local.py` expose :
@@ -44,7 +52,7 @@ La CI vérifie notamment que le runtime n'utilise plus `from_pretrained`, qu'auc
 
 ## Bêta
 
-Cette évolution est développée dans la branche `beta/local-qwen-no-hf` et dans la PR #16. Elle n'est pas fusionnée dans `main`.
+Les fonctions expérimentales restent isolées dans les branches `beta/*` et ne sont publiées aux utilisateurs finaux qu'après validation via l'onglet « Merge Push ».
 
 Voir aussi :
 - `modeles/README.md`
