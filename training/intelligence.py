@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+from functools import lru_cache
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT / "config" / "intelligence.json").read_text(encoding="utf-8"))
@@ -15,6 +16,7 @@ CONFIG = json.loads((ROOT / "config" / "intelligence.json").read_text(encoding="
 def enabled(beta_mode: bool) -> bool:
     return bool(beta_mode and CONFIG.get("enabled_in_beta_only", True))
 
+@lru_cache(maxsize=32)
 def detect_model_profile(model_file: str) -> str:
     name = (model_file or "").lower()
     if any(x in name for x in ("mistral", "ministral", "magistral")):
@@ -27,6 +29,7 @@ def detect_model_profile(model_file: str) -> str:
         return "llama"
     return "generic"
 
+@lru_cache(maxsize=512)
 def classify_task(text: str) -> str:
     value = (text or "").lower()
     if re.search(r"\b(python|html|css|javascript|typescript|json|sql|rust|java|c\+\+|c#|code|bug|fonction|classe|api)\b", value):
@@ -39,6 +42,7 @@ def classify_task(text: str) -> str:
         return "creative"
     return "general"
 
+@lru_cache(maxsize=512)
 def build_rule(model_file: str, user_text: str) -> str:
     profile = detect_model_profile(model_file)
     task = classify_task(user_text)
