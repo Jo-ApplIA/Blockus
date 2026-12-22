@@ -71,6 +71,11 @@ import sys
 import threading
 import time
 import uuid
+import ipaddress
+import socket
+import urllib.error
+import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -195,6 +200,20 @@ CONCISION_RULE = (
     "\n\n─── Style de réponse ───\n"
     "Va droit au but : réponses courtes, claires et structurées. "
     "Développe seulement si l'élève le demande ou si la question l'exige."
+)
+
+RESPONSE_FORMAT_BETA = (
+    "\n\n─── Mise en forme lisible (bêta) ───\n"
+    "Écris comme un texte que l'on a envie de lire. Utilise Markdown simple : titres courts avec ##, "
+    "paragraphes séparés par une ligne vide, listes à puces ou numérotées pour les étapes, **gras** "
+    "pour les idées importantes, `code` pour les petits éléments techniques et " + "```" + " pour les blocs de code. "
+    "Pour une réponse normale, commence par la réponse utile puis développe seulement si nécessaire. "
+    "En général, vise 2 à 5 paragraphes courts ou 3 à 8 points ; une question simple ne mérite pas un pavé. "
+    "Les sujets complexes peuvent être plus longs, mais évite la répétition et les conclusions artificielles. "
+    "Utilise quelques emojis seulement quand ils améliorent la lecture, jamais à chaque phrase. "
+    "N'utilise jamais de HTML dans le texte de la réponse. "
+    "Pour une réponse issue du web, garde les marqueurs <source:N> en fin de phrase et, si une illustration "
+    "web est réellement utile, place <image:N> à l'endroit voulu. N'invente aucun marqueur de source ou d'image."
 )
 
 llm = None
@@ -370,6 +389,8 @@ def _build_messages(body):
     sys_txt += CONCISION_RULE
     if AGENT_ON:
         sys_txt += regle_agent()
+    if BETA_MODE:
+        sys_txt += RESPONSE_FORMAT_BETA
     msgs = [{"role": "system", "content": sys_txt}]
     for m in body.get("messages") or []:
         if not isinstance(m, dict):
@@ -600,27 +621,44 @@ def _sources_web(resultats):
     return sources
 
 
-def _numeroter_resultats_web(resultats, sources):
-    """Ajoute [SOURCE N] aux lignes web pour que le modèle puisse citer la bonne source."""
-    index = {item["url"]: item["id"] for item in sources}
-    out = []
+def _images_web(resultats):
+    """Extrait les résultats d'images de l'outil web."""
+    images=[]; vus=set()
     for resultat in resultats:
-        lignes = []
         for ligne in str(resultat).splitlines():
-            m = re.match(r"^- (.+?) — (https?://\\S+)$", ligne.strip())
+            m=re.match(r"^- \\[IMAGE(?: \\d+)?\\] (.+?) — (https?://\\S+) — (https?://\\S+)$",ligne.strip())
+            if not m: continue
+            if m.group(2) in vus: continue
+            vus.add(m.group(2))
+            images.append({'id':len(images)+1,'title':m.group(1)[:180],'image_url':m.group(2)[:1200],'url':m.group(3)[:1200]})
+    return images
+
+
+def _numeroter_resultats_web(resultats, sources, images):
+    """Ajoute [SOURCE N] et [IMAGE N] aux résultats remis au modèle."""
+    index={item['url']:item['id'] for item in sources}
+    image_index={item['image_url']:item['id'] for item in images}
+    out=[]
+    for resultat in resultats:
+        lignes=[]
+        for ligne in str(resultat).splitlines():
+            m=re.match(r"^- (.+?) — (https?://\\S+)$",ligne.strip())
             if m and m.group(2) in index:
-                lignes.append(f"- [SOURCE {index[m.group(2)]}] {m.group(1)} — {m.group(2)}")
-            else:
-                lignes.append(ligne)
+                lignes.append(f"- [SOURCE {index[m.group(2)]}] {m.group(1)} — {m.group(2)}"); continue
+            m=re.match(r"^- \\[IMAGE(?: \\d+)?\\] (.+?) — (https?://\\S+) — (https?://\\S+)$",ligne.strip())
+            if m and m.group(2) in image_index:
+                lignes.append(f"- [IMAGE {image_index[m.group(2)]}] {m.group(1)} — {m.group(2)} — {m.group(3)}"); continue
+            lignes.append(ligne)
         out.append("\n".join(lignes))
     return out
 
 
 def _generer_avec_outils(msgs, s, sur_morceau=None, ed_cfg=None):
-    """Génère la réponse en mode agentique. Retourne texte, tokens et sources web."""
+    """Génère la réponse en mode agentique. Retourne texte, tokens, sources et images."""
     msgs_courants = list(msgs)
     total = 0
     sources = []
+    images = []
     restants = AGENT_TURNS if AGENT_ON else 0
     while True:
         morceaux = []
@@ -638,7 +676,7 @@ def _generer_avec_outils(msgs, s, sur_morceau=None, ed_cfg=None):
         brut = "".join(morceaux)
         appels = analyser(brut)
         if not appels or restants <= 0:
-            return nettoyer(brut), total, sources
+            return nettoyer(brut), total, sources, images
         resultats = []
         for nom, argument in appels:
             print(f"[agent] outil {nom}({argument[:60]})", flush=True)
@@ -650,7 +688,14 @@ def _generer_avec_outils(msgs, s, sur_morceau=None, ed_cfg=None):
                 source["id"] = len(sources) + 1
                 sources.append(source)
                 deja.add(source["url"])
-        resultats = _numeroter_resultats_web(resultats, sources)
+        nouvelles_images = _images_web(resultats)
+        deja_images = {item["image_url"] for item in images}
+        for image in nouvelles_images:
+            if image["image_url"] not in deja_images:
+                image["id"] = len(images) + 1
+                images.append(image)
+                deja_images.add(image["image_url"])
+        resultats = _numeroter_resultats_web(resultats, sources, images)
         if sur_morceau is not None:
             sur_morceau("\n\n")
         msgs_courants = msgs_courants + [
@@ -711,10 +756,12 @@ def _handle_v1_messages(handler, body):
                         "delta": {"type": "text_delta", "text": piece},
                     })
 
-                texte, out_tokens, sources = _generer_avec_outils(msgs, s, sur_morceau=_emettre, ed_cfg=ed_cfg)
+                texte, out_tokens, sources, images = _generer_avec_outils(msgs, s, sur_morceau=_emettre, ed_cfg=ed_cfg)
                 _enregistrer_memoire(eleve, texte)
                 for source in sources:
                     _sse(handler, "blockus_source", {"type": "blockus_source", **source})
+                for image in images:
+                    _sse(handler, "blockus_image", {"type": "blockus_image", **image})
                 _sse(handler, "content_block_stop", {
                     "type": "content_block_stop", "index": 0,
                 })
@@ -731,7 +778,7 @@ def _handle_v1_messages(handler, body):
             except (BrokenPipeError, ConnectionResetError):
                 print("[v1/messages stream] client parti avant la fin", flush=True)
         else:
-            texte, out_tokens, sources = _generer_avec_outils(msgs, s, ed_cfg=ed_cfg)
+            texte, out_tokens, sources, images = _generer_avec_outils(msgs, s, ed_cfg=ed_cfg)
             _enregistrer_memoire(eleve, texte)
             usage_tokens = {"input_tokens": n_in, "output_tokens": out_tokens}
             _json_response(handler, 200, {
@@ -739,6 +786,7 @@ def _handle_v1_messages(handler, body):
                 "model": model_name,
                 "content": [{"type": "text", "text": texte}],
                 "blockus_sources": sources,
+                "blockus_images": images,
                 "stop_reason": "max_tokens" if out_tokens >= s["max_tokens"] else "end_turn",
                 "stop_sequence": None,
                 "usage": usage_tokens,
@@ -767,6 +815,75 @@ def _handle_api_chat(handler, body):
     _json_response(handler, 200, {"reply": text, "tokens_per_s": tps})
     print(f"[api/chat] {dt:.1f}s ({tps} tok/s)", flush=True)
 
+
+MAX_MEDIA_IMAGE_BYTES = 5 * 1024 * 1024
+
+def _adresse_publique(url):
+    """Refuse localhost et les réseaux privés avant tout accès serveur."""
+    parsed = urllib.parse.urlparse(str(url or '').strip())
+    if parsed.scheme not in {'http', 'https'} or not parsed.hostname:
+        raise ValueError('URL image invalide')
+    host = parsed.hostname.lower().rstrip('.')
+    if host in {'localhost', 'localhost.localdomain'} or host.endswith('.local'):
+        raise ValueError('hôte local interdit')
+    try:
+        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == 'https' else 80), type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise ValueError('hôte image introuvable') from exc
+    ips = {info[4][0] for info in infos}
+    if not ips or any(not ipaddress.ip_address(ip).is_global for ip in ips):
+        raise ValueError('hôte image privé ou non public')
+    return parsed
+
+class _SansRedirection(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
+
+def _telecharger_image_publique(url):
+    """Télécharge une image publique en suivant quelques redirections validées."""
+    actuel = str(url or '').strip()
+    opener = urllib.request.build_opener(_SansRedirection)
+    for _ in range(4):
+        _adresse_publique(actuel)
+        req = urllib.request.Request(actuel, headers={'User-Agent':'Blockus/2.5 media-proxy', 'Accept':'image/*,*/*;q=0.5'})
+        try:
+            with opener.open(req, timeout=DELAI_WEB) as response:
+                _adresse_publique(response.geturl())
+                content_type = response.headers.get_content_type()
+                if not content_type.startswith('image/'):
+                    raise ValueError('la ressource n\'est pas une image')
+                longueur = response.headers.get('Content-Length')
+                if longueur and int(longueur) > MAX_MEDIA_IMAGE_BYTES:
+                    raise ValueError('image trop volumineuse')
+                morceaux=[]; taille=0
+                while True:
+                    morceau=response.read(64*1024)
+                    if not morceau: break
+                    taille += len(morceau)
+                    if taille > MAX_MEDIA_IMAGE_BYTES: raise ValueError('image trop volumineuse')
+                    morceaux.append(morceau)
+                return content_type, b''.join(morceaux)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in {301,302,303,307,308}: raise
+            nouvel_url=exc.headers.get('Location')
+            if not nouvel_url: raise ValueError('redirection image invalide')
+            actuel=urllib.parse.urljoin(actuel,nouvel_url)
+    raise ValueError('trop de redirections image')
+
+def _handle_api_media(handler, body):
+    """Proxy image protégé pour permettre la copie d'images dans le presse-papiers."""
+    try:
+        content_type,payload=_telecharger_image_publique(body.get('url') if isinstance(body,dict) else '')
+    except Exception as exc:  # noqa: BLE001
+        print('[media] image refusée :',type(exc).__name__,flush=True)
+        _json_response(handler,400,{'error':'Impossible de récupérer cette image.'})
+        return
+    handler.send_response(200)
+    handler.send_header('Content-Type',content_type)
+    handler.send_header('Content-Length',str(len(payload)))
+    handler.send_header('Cache-Control','no-store')
+    handler.end_headers()
+    handler.wfile.write(payload)
 
 class H(BaseHTTPRequestHandler):
     server_version = "Blockus/2.5"
@@ -851,8 +968,10 @@ class H(BaseHTTPRequestHandler):
             _handle_v1_messages(self, body)
         elif self.path == "/api/chat":
             _handle_api_chat(self, body)
+        elif self.path == "/api/media":
+            _handle_api_media(self, body)
         else:
-            _json_response(self, 404, {"error": "Route inconnue (/v1/messages ou /api/chat)."})
+            _json_response(self, 404, {"error": "Route inconnue (/v1/messages, /api/chat ou /api/media)."})
 
     def log_message(self, *a):
         pass
