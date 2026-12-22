@@ -49,6 +49,10 @@ MAX_WEB_RESULTATS = 4
 _WEB_CACHE = {}
 _WEB_CACHE_MAX = 60
 _WEB_CACHE_TTL = 300  # 5 min : évite de répéter les mêmes recherches coûteuses
+IMAGE_SEARCH_BETA = os.getenv('BLOCKUS_BETA', '0').strip() == '1'
+_IMAGE_CACHE = {}
+_IMAGE_CACHE_TTL = 300
+MAX_IMAGE_RESULTATS = 4
 
 MESSAGE_WEB_HORS_LIGNE = (
     "erreur : la recherche web est momentanément indisponible. "
@@ -105,6 +109,63 @@ def _recherche_web(requete):
         _WEB_CACHE.pop(next(iter(_WEB_CACHE)))
     _WEB_CACHE[q.lower()] = (time.monotonic(), texte[:MAX_CAR_RESULTAT])
     return _WEB_CACHE[q.lower()][1]
+
+def _images_depuis_json(payload):
+    """Normalise quelques champs de DuckDuckGo Images."""
+    if not isinstance(payload, dict):
+        return []
+    images = []
+    for item in payload.get('results') or []:
+        if not isinstance(item, dict):
+            continue
+        image_url = str(item.get('image') or item.get('thumbnail') or '').strip()
+        page_url = str(item.get('url') or item.get('source') or '').strip()
+        titre = _nettoyer_html(str(item.get('title') or item.get('name') or 'Image'))
+        if image_url.startswith('http') and page_url.startswith('http'):
+            images.append({'title': (titre[:180] or 'Image'), 'image_url': image_url[:1200], 'url': page_url[:1200]})
+        if len(images) >= MAX_IMAGE_RESULTATS:
+            break
+    return images
+
+def _recherche_images(requete):
+    """Recherche d'images gratuite via DuckDuckGo Images, réservée à la bêta."""
+    q = re.sub(r'\s+', ' ', (requete or '').strip())[:200]
+    if not q:
+        return 'erreur : requête d’images vide'
+    if not IMAGE_SEARCH_BETA:
+        return 'erreur : recherche d’images réservée aux bêta-testeurs'
+    cache = _IMAGE_CACHE.get(q.lower())
+    if cache and (time.monotonic() - cache[0]) < _IMAGE_CACHE_TTL:
+        return cache[1]
+    page_url = 'https://duckduckgo.com/?q=' + urllib.parse.quote(q) + '&iax=images&ia=images'
+    try:
+        req = urllib.request.Request(page_url, headers={'User-Agent': AGENT_WEB})
+        with urllib.request.urlopen(req, timeout=DELAI_WEB) as reponse:
+            page = reponse.read().decode('utf-8', 'replace')
+        vqd_match = re.search(r'[\"\']vqd[\"\']\s*[:=]\s*[\"\']([^\"\']+)[\"\']', page)
+        if not vqd_match:
+            vqd_match = re.search(r'(?:[?&])?vqd=([^&\"\'\s]+)', page)
+        if not vqd_match:
+            return 'erreur : moteur d’images indisponible (jeton absent)'
+        api_url = ('https://duckduckgo.com/i.js?l=fr-fr&o=json&q=' + urllib.parse.quote(q)
+                   + '&vqd=' + urllib.parse.quote(vqd_match.group(1)) + '&f=,,,,,&p=1')
+        req2 = urllib.request.Request(api_url, headers={'User-Agent': AGENT_WEB, 'Referer': page_url})
+        with urllib.request.urlopen(req2, timeout=DELAI_WEB) as reponse:
+            payload = json.loads(reponse.read().decode('utf-8', 'replace'))
+    except Exception as e:  # noqa: BLE001
+        print('[agent] images indisponibles :', type(e).__name__, flush=True)
+        return 'erreur : la recherche d’images est momentanément indisponible'
+    images = _images_depuis_json(payload)
+    if not images:
+        return 'aucune image trouvée — réponds sans illustration web'
+    lignes = ['Recherche images (« ' + q + ' ») :']
+    for image in images:
+        lignes.append('- [IMAGE] ' + image['title'] + ' — ' + image['image_url'] + ' — ' + image['url'])
+    texte = '\n'.join(lignes)[:MAX_CAR_RESULTAT]
+    if len(_IMAGE_CACHE) >= _WEB_CACHE_MAX:
+        _IMAGE_CACHE.pop(next(iter(_IMAGE_CACHE)))
+    _IMAGE_CACHE[q.lower()] = (time.monotonic(), texte)
+    return texte
 
 from browser_agent import executer_navigateur
 from code_coach import executer_codecoach
@@ -401,6 +462,8 @@ def executer_outil(nom, argument="", ecoledirecte=None):
             return _calcul(argument)
         if nom == "web":
             return _recherche_web(argument)
+        if nom == "image":
+            return _recherche_images(argument)
         if nom == "navigateur":
             return executer_navigateur(argument)
         if nom == "codecoach":
@@ -434,7 +497,8 @@ def regle_agent():
         "2. Émets la balise de l'outil, seule sur sa ligne, sans rien inventer autour :\n"
         "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact) ;\n"
         "   <outil:web: requête> (recherche web : info récente, datée, ou dont tu n'es pas sûr) ;\n"
-        "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps).\n"
+        + ("   <outil:image: requête> (recherche d'images à afficher, réservée aux bêta-testeurs) ;\n" if IMAGE_SEARCH_BETA else "")
+        + "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps).\n"
         "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ; <outil:codecoach:verify> ;\\n"
         "   <outil:codecoach:teach LANGAGE | REGLE | EXEMPLE> pour apprendre une nouvelle règle ; <outil:codecoach:learned LANGAGE> pour relire les connaissances apprises ;\\n"
         "   <outil:navigateur:go URL> ; <outil:navigateur:click SELECTEUR> ; <outil:navigateur:fill SELECTEUR | TEXTE> ;\n"
@@ -456,6 +520,8 @@ def regle_agent():
         "puis réponds à l'élève en t'appuyant sur ces résultats : ils font autorité, ne les invente pas.\n"
         "Pour chaque information provenant d'une source web, place immédiatement à la fin de la phrase le "
         "marqueur <source:N>, avec N correspondant au numéro [SOURCE N] fourni dans les résultats. "
+        "Quand une illustration web est utile, insère <image:N> à l'endroit où tu veux l'afficher, "
+        "avec N correspondant au numéro [IMAGE N] fourni dans les résultats. "
         "Ne reformule pas le titre de la source et n'invente jamais de numéro. Le serveur remplacera ce "
         "marqueur par le logo/favicone + le titre exact sous forme de lien vers la page.\n"
         "Si l'élève n'a pas besoin d'un outil, réponds normalement. N'invente jamais un résultat d'outil."
