@@ -49,7 +49,7 @@ MAX_WEB_RESULTATS = 4
 _WEB_CACHE = {}
 _WEB_CACHE_MAX = 60
 _WEB_CACHE_TTL = 300  # 5 min : évite de répéter les mêmes recherches coûteuses
-IMAGE_SEARCH_BETA = os.getenv('BLOCKUS_BETA', '0').strip() == '1'
+IMAGE_SEARCH_ENABLED = os.getenv('BLOCKUS_IMAGE_SEARCH', '1').strip() != '0'
 _IMAGE_CACHE = {}
 _IMAGE_CACHE_TTL = 300
 MAX_IMAGE_RESULTATS = 4
@@ -132,8 +132,8 @@ def _recherche_images(requete):
     q = re.sub(r'\s+', ' ', (requete or '').strip())[:200]
     if not q:
         return 'erreur : requête d’images vide'
-    if not IMAGE_SEARCH_BETA:
-        return 'erreur : recherche d’images réservée aux bêta-testeurs'
+    if not IMAGE_SEARCH_ENABLED:
+        return 'erreur : recherche d’images désactivée par BLOCKUS_IMAGE_SEARCH=0'
     cache = _IMAGE_CACHE.get(q.lower())
     if cache and (time.monotonic() - cache[0]) < _IMAGE_CACHE_TTL:
         return cache[1]
@@ -497,7 +497,7 @@ def regle_agent():
         "2. Émets la balise de l'outil, seule sur sa ligne, sans rien inventer autour :\n"
         "   <outil:horloge> (date et heure) ; <outil:calcul: expression> (calcul exact) ;\n"
         "   <outil:web: requête> (recherche web : info récente, datée, ou dont tu n'es pas sûr) ;\n"
-        + ("   <outil:image: requête> (recherche d'images à afficher, réservée aux bêta-testeurs) ;\n" if IMAGE_SEARCH_BETA else "")
+        + ("   <outil:image: requête> (recherche d'images à afficher) ;\n" if IMAGE_SEARCH_ENABLED else "")
         + "   <outil:ed_devoirs> (devoirs) ; <outil:ed_notes> (notes) ; <outil:ed_cours:14> (emploi du temps).\n"
         "   <outil:codecoach:languages> ; <outil:codecoach:lesson LANGAGE [TOPIC]> ; <outil:codecoach:check LANGAGE | CODE> ; <outil:codecoach:verify> ;\\n"
         "   <outil:codecoach:teach LANGAGE | REGLE | EXEMPLE> pour apprendre une nouvelle règle ; <outil:codecoach:learned LANGAGE> pour relire les connaissances apprises ;\\n"
