@@ -44,6 +44,10 @@
   .eleve { align-self: flex-end; background: var(--bulle-eleve); color: var(--texte-eleve); border-bottom-right-radius: 4px; }
   .ia { align-self: flex-start; background: var(--bulle-ia); border: 1px solid var(--bord); border-bottom-left-radius: 4px; }
   .ia .meta { display: block; margin-top: 6px; font-size: 12px; color: var(--doux); }
+  .source-link { display:inline-flex; align-items:center; gap:5px; font-weight:700; margin-left:4px; white-space:nowrap; }
+  .source-link img { width:16px; height:16px; border-radius:3px; }
+  .presse-papier { flex:none; min-width:44px; padding:0 12px; border:1px solid var(--bord); border-radius:12px; background:var(--fond); color:var(--texte); font:inherit; cursor:pointer; }
+  .clipboard-image { display:block; max-width:min(420px,100%); max-height:320px; border-radius:10px; margin-top:8px; }
   .erreur { align-self: center; color: var(--erreur); font-size: 14px; text-align: center; }
   .accueil { text-align: center; color: var(--doux); margin: 8vh auto 0; max-width: 460px; }
   .accueil h2 { color: var(--texte); font-size: 22px; margin: 0 0 6px; }
@@ -104,6 +108,7 @@
 <form id="form">
   <div class="barre">
     <textarea id="saisie" rows="1" placeholder="Écris ton message…" aria-label="Ton message"></textarea>
+    <button class="presse-papier" id="btn-presse-papier" type="button" aria-label="Utiliser le presse-papiers" title="Presse-papiers">📋</button>
     <button class="envoyer" id="envoyer" type="submit" aria-label="Envoyer">➤</button>
   </div>
 </form>
@@ -126,6 +131,7 @@
   let cle = lire("blockus_cle") || "";
   let historique = [];
   let occupe = false;
+  let sourcesCourantes = [];
 
   async function sante() {
     try {
@@ -145,16 +151,26 @@
       .replace(/\\div/g, "÷").replace(/\\cdot/g, "·").replace(/\\quad/g, " ");
   }
 
-  function bulle(classe, texte) {
-    const acc = $("accueil"); if (acc) acc.remove();
-    const d = document.createElement("div");
-    d.className = "msg " + classe;
-    d.textContent = texte;
-    fil.appendChild(d);
-    zone.scrollTop = zone.scrollHeight;
-    return d;
+  function favicon(url) { try { return new URL("/favicon.ico", url).href; } catch (e) { return ""; } }
+  function rendreSources(texte, sources) {
+    const frag = document.createDocumentFragment(), re = /<source:(\d+)>/g; let pos = 0, m;
+    while ((m = re.exec(texte)) !== null) {
+      if (m.index > pos) frag.appendChild(document.createTextNode(propre(texte.slice(pos, m.index))));
+      const source = (sources || []).find((s) => Number(s.id) === Number(m[1]));
+      if (source) {
+        const a = document.createElement("a"); a.className = "source-link"; a.href = source.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        const img = document.createElement("img"); img.src = favicon(source.url); img.alt = ""; img.onerror = () => { img.style.display = "none"; };
+        const strong = document.createElement("strong"); strong.textContent = source.title; a.append(img, strong); frag.appendChild(a);
+      } else frag.appendChild(document.createTextNode(m[0]));
+      pos = re.lastIndex;
+    }
+    if (pos < texte.length) frag.appendChild(document.createTextNode(propre(texte.slice(pos)))); return frag;
   }
-
+  function bulle(classe, texte, sources = []) {
+    const acc = $("accueil"); if (acc) acc.remove(); const d = document.createElement("div"); d.className = "msg " + classe;
+    if (classe === "ia" && sources.length) d.appendChild(rendreSources(texte, sources)); else d.textContent = texte;
+    fil.appendChild(d); zone.scrollTop = zone.scrollHeight; return d;
+  }
   function demanderCle() {
     $("champ-cle").value = cle;
     $("dlg-cle").showModal();
@@ -165,59 +181,41 @@
   $("btn-cle").onclick = demanderCle;
   $("btn-vider").onclick = () => { historique = []; fil.innerHTML = ""; saisie.focus(); };
 
-  async function envoyer(texte) {
-    if (occupe || !texte.trim()) return;
-    if (!cle) { demanderCle(); return; }
-    occupe = true; btn.disabled = true;
-    bulle("eleve", texte);
-    historique.push({ role: "user", content: texte });
-    const rep = bulle("ia", "…");
-    const t0 = performance.now();
+  async function envoyer(texte, options = {}) {
+    if (occupe || !texte.trim()) return; if (!cle) { demanderCle(); return; }
+    occupe = true; btn.disabled = true; const userBubble = bulle("eleve", texte);
+    if (options.imageUrl) { const img = document.createElement("img"); img.className = "clipboard-image"; img.src = options.imageUrl; img.alt = "Image copiée"; userBubble.appendChild(img); }
+    if (options.source) userBubble.appendChild(rendreSources("<source:1>", [options.source]));
+    historique.push({ role: "user", content: texte }); const rep = bulle("ia", "…"); const t0 = performance.now();
     let txt = "", premier = null;
     try {
-      const r = await fetch("/v1/messages", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": cle },
-        body: JSON.stringify({ model: "blockus-local", max_tokens: 600, stream: true, messages: historique }),
-      });
-      if (r.status === 401) throw new Error("Clé refusée : clique sur « clé » en haut pour la corriger.");
-      if (!r.ok || !r.body) throw new Error("Le serveur a répondu " + r.status + ".");
-      const lecteur = r.body.getReader(), dec = new TextDecoder();
-      let tampon = "";
-      for (;;) {
-        const { value, done } = await lecteur.read();
-        if (done) break;
-        tampon += dec.decode(value, { stream: true });
-        let i;
-        while ((i = tampon.indexOf("\n\n")) >= 0) {
-          const evt = tampon.slice(0, i); tampon = tampon.slice(i + 2);
-          const ligne = evt.split("\n").find((l) => l.startsWith("data: "));
-          if (!ligne) continue;
-          let d; try { d = JSON.parse(ligne.slice(6)); } catch (e) { continue; }
-          if (d.type === "content_block_delta" && d.delta && d.delta.text) {
-            if (premier === null) premier = (performance.now() - t0) / 1000;
-            txt += d.delta.text;
-            rep.textContent = propre(txt);
-            zone.scrollTop = zone.scrollHeight;
-          }
+      const r = await fetch("/v1/messages", { method:"POST", headers:{"content-type":"application/json","x-api-key":cle}, body:JSON.stringify({model:"blockus-local",max_tokens:600,stream:true,messages:historique}) });
+      if (r.status === 401) throw new Error("Clé refusée."); if (!r.ok || !r.body) throw new Error("Le serveur a répondu " + r.status + ".");
+      const lecteur = r.body.getReader(), dec = new TextDecoder(); let tampon = ""; sourcesCourantes = [];
+      for (;;) { const {value,done}=await lecteur.read(); if(done) break; tampon += dec.decode(value,{stream:true}); let i;
+        while((i=tampon.indexOf("\n\n"))>=0){ const evt=tampon.slice(0,i); tampon=tampon.slice(i+2); const ligne=evt.split("\n").find(x=>x.startsWith("data: ")); if(!ligne) continue; let d; try{d=JSON.parse(ligne.slice(6));}catch(e){continue;}
+          if(d.type==="blockus_source") sourcesCourantes.push(d);
+          if(d.type==="content_block_delta" && d.delta && d.delta.text){ if(premier===null) premier=(performance.now()-t0)/1000; txt+=d.delta.text; rep.textContent=propre(txt); zone.scrollTop=zone.scrollHeight; }
         }
       }
-      if (!txt) throw new Error("Réponse vide.");
-      historique.push({ role: "assistant", content: txt });
-      const meta = document.createElement("span");
-      meta.className = "meta";
-      meta.textContent = "1er mot en " + (premier || 0).toFixed(1) + " s · total " + ((performance.now() - t0) / 1000).toFixed(1) + " s";
-      rep.appendChild(meta);
-    } catch (e) {
-      rep.remove();
-      historique.pop();
-      bulle("erreur", e.message || String(e));
-      if (String(e.message).startsWith("Clé")) demanderCle();
-    } finally {
-      occupe = false; btn.disabled = false; saisie.focus();
-    }
+      if(!txt) throw new Error("Réponse vide."); rep.textContent=""; rep.appendChild(rendreSources(txt,sourcesCourantes)); historique.push({role:"assistant",content:txt});
+      const meta=document.createElement("span"); meta.className="meta"; meta.textContent="1er mot en "+(premier||0).toFixed(1)+" s · total "+((performance.now()-t0)/1000).toFixed(1)+" s"; rep.appendChild(meta);
+    } catch(e) { rep.remove(); historique.pop(); bulle("erreur",e.message||String(e)); if(String(e.message).startsWith("Clé")) demanderCle(); }
+    finally { occupe=false; btn.disabled=false; saisie.focus(); }
   }
-
+  async function lirePressePapier() {
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.read) throw new Error("Le presse-papiers avancé n’est pas disponible ici.");
+      const items=await navigator.clipboard.read(); let texte="", imageUrl=null, source=null;
+      for(const item of items){ if(!texte && item.types.includes("text/plain")) texte=await (await item.getType("text/plain")).text(); const type=item.types.find(t=>t.startsWith("image/")); if(!imageUrl && type) imageUrl=URL.createObjectURL(await item.getType(type)); }
+      texte=(texte||"").trim(); const possibleUrl=(texte.split(/\s+/).find(x=>x.startsWith("http://")||x.startsWith("https://"))||"").replace(/[),.;]+$/,"");
+      if(possibleUrl){ let title=possibleUrl; try{title=new URL(possibleUrl).hostname;}catch(e){} source={id:1,title:title,url:possibleUrl}; }
+      if(!texte && !imageUrl) throw new Error("Le presse-papiers est vide ou incompatible.");
+      await envoyer("et "+(texte||"[image du presse-papiers]"),{imageUrl:imageUrl,source:source});
+    } catch(e) { bulle("erreur","Presse-papiers : "+(e.message||String(e))); }
+  }
+  $("btn-presse-papier").addEventListener("click", lirePressePapier);
+  saisie.addEventListener("paste", (event)=>{ const item=Array.from(event.clipboardData?.items||[]).find(x=>x.type.startsWith("image/")); if(!item) return; const file=item.getAsFile(); if(!file) return; event.preventDefault(); saisie.value="[image du presse-papiers]"; ajuster(); });
   $("form").addEventListener("submit", (e) => { e.preventDefault(); const t = saisie.value; saisie.value = ""; ajuster(); envoyer(t); });
   saisie.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); } });
   function ajuster() { saisie.style.height = "auto"; saisie.style.height = Math.min(saisie.scrollHeight, 160) + "px"; }

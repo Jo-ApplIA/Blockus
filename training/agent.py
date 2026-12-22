@@ -454,7 +454,10 @@ def regle_agent():
         "respecte robots.txt et refuse les mots de passe, paiements et actions destructrices.\n"
         "3. Quand tu reçois « RÉSULTATS DE TES OUTILS », redise en une phrase ce que tu as trouvé, "
         "puis réponds à l'élève en t'appuyant sur ces résultats : ils font autorité, ne les invente pas.\n"
-        "Si l'élève n'a pas besoin d'un outil, réponds normalement. N'écris jamais une balise dans ta "
-        "réponse finale et n'invente jamais un résultat d'outil."
+        "Pour chaque information provenant d'une source web, place immédiatement à la fin de la phrase le "
+        "marqueur <source:N>, avec N correspondant au numéro [SOURCE N] fourni dans les résultats. "
+        "Ne reformule pas le titre de la source et n'invente jamais de numéro. Le serveur remplacera ce "
+        "marqueur par le logo/favicone + le titre exact sous forme de lien vers la page.\n"
+        "Si l'élève n'a pas besoin d'un outil, réponds normalement. N'invente jamais un résultat d'outil."
     )
     return texte
