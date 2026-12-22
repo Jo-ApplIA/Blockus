@@ -3,33 +3,35 @@
 <main class="page"><section class="admin-shell"><div class="container" id="admin-root"></div></section></main>
 <script>
 (() => {
-  const root=document.getElementById("admin-root"), path=location.pathname.replace(/\\/+$/,"")||"/admin";
+  const root=document.getElementById("admin-root");
+  const view=new URLSearchParams(location.search).get("view")||"dashboard";
+  const path=view==="dashboard"?"/admin":"/admin/"+view;
   const role=localStorage.getItem("blockus_demo_role")||"guest", name=localStorage.getItem("blockus_demo_account")||"";
   const staff=["super-admin","admin","modo"].includes(role);
   const adminLike=["super-admin","admin"].includes(role);
   const superAdmin=role==="super-admin";
 
   const common=[
-    ["Vue d’ensemble","/admin"],
-    ["Rapports user","/admin/rapports-user"],
-    ["Sécurité","/admin/securite"]
+    ["Vue d’ensemble","admin.html"],
+    ["Rapports user","admin.html?view=rapports-user"],
+    ["Sécurité","admin.html?view=securite"]
   ];
   const adminOnly=[
-    ["Emails","/admin/emails"],
-    ["Newsletter","/admin/newsletter"],
-    ["Versions","/admin/versions"]
+    ["Emails","admin.html?view=emails"],
+    ["Newsletter","admin.html?view=newsletter"],
+    ["Versions","admin.html?view=versions"]
   ];
   function nav(){
     const links=(staff?common:[]).concat(adminLike?adminOnly:[]);
     return '<aside class="admin-side"><h3>Panel Blockus</h3><p>Barre latérale persistante · rôle : <b>'+role+'</b></p>' +
-      '<nav class="admin-nav">'+links.map(x=>'<a href="'+x[1]+'" class="'+(path===x[1]?'active':'')+'">'+x[0]+'</a>').join("")+'</nav>' +
-      '<div class="admin-group"><b>Compte</b><a href="admin.html#neworconnect">S’inscrire / se connecter</a></div></aside>';
+      '<nav class="admin-nav">'+links.map(x=>'<a href="'+x[1]+'" class="'+((view==="dashboard"&&x[1]==="admin.html")||("admin.html?view="+view)===x[1]?"active":"")+'">'+x[0]+'</a>').join("")+'</nav>' +
+      '<div class="admin-group"><b>Compte</b><a href="admin.html?view=neworconnect">S’inscrire / se connecter</a></div></aside>';
   }
   function auth(){
     return '<div class="admin-login"><div class="auth-card"><div class="eyebrow">/admin/neworconnect</div><h2>Entrer dans l’équipe.</h2><p class="lead">Le compte Blockus peut exister avant même d’avoir un grade. Le premier inscrit devient super-admin dans cette préversion ; les suivants soumettent une demande de grade.</p><div class="auth-actions"><button class="btn primary" id="signup">S’inscrire</button><button class="btn" id="login">Se connecter</button></div><div class="legal">Préversion UI : les comptes et les rôles sont stockés localement dans ce navigateur en attendant le backend d’authentification.</div></div></div>';
   }
   function pending(){
-    return '<div class="admin-login"><div class="auth-card"><div class="eyebrow">Demande en cours</div><h2>En attente du super-admin.</h2><p class="lead">Ton compte '+(name||"Blockus")+' a été enregistré. Dans le flux prévu, le premier admin traite cette demande et choisit <b>admin</b> ou <b>modo</b>.</p><div class="notice">Aucun onglet de modération n’est visible tant que le grade n’est pas validé.</div><p style="margin-top:20px"><a class="btn" href="admin.html#neworconnect">Changer de compte</a></p></div></div>';
+    return '<div class="admin-login"><div class="auth-card"><div class="eyebrow">Demande en cours</div><h2>En attente du super-admin.</h2><p class="lead">Ton compte '+(name||"Blockus")+' a été enregistré. Dans le flux prévu, le premier admin traite cette demande et choisit <b>admin</b> ou <b>modo</b>.</p><div class="notice">Aucun onglet de modération n’est visible tant que le grade n’est pas validé.</div><p style="margin-top:20px"><a class="btn" href="admin.html?view=neworconnect">Changer de compte</a></p></div></div>';
   }
   function page(title,body){ return '<div class="admin-layout"><div class="admin-main"><div class="page-title" style="padding-top:0"><div class="eyebrow">'+path+'</div><h1>'+title+'</h1></div>'+body+'</div>'+nav()+'</div>'; }
   function dashboard(){
@@ -47,15 +49,15 @@
   function newsletter(){ return page("Newsletter",'<div class="card"><h3>Abonnés</h3><p class="lead">Cette vue centralisera les inscriptions de la page d’accueil et les campagnes.</p><table class="table"><thead><tr><th>Adresse</th><th>État</th><th>Source</th></tr></thead><tbody><tr><td>—</td><td><span class="status">Aucune donnée serveur</span></td><td>préversion</td></tr></tbody></table></div>'); }
   function versions(){ return page("Versions",'<div class="card"><h3>Publication</h3><p class="lead">Les nouveautés doivent rester en bêta puis passer par le mécanisme « Merge Push » quand elles sont validées.</p><table class="table"><thead><tr><th>Technique</th><th>Public</th><th>Canal</th></tr></thead><tbody><tr><td>2.38.1</td><td>v2.3</td><td><span class="status">beta</span></td></tr></tbody></table></div>'); }
 
-  if(path==="/admin/neworconnect"){ root.innerHTML=auth(); }
+  if(view==="neworconnect"){ root.innerHTML=auth(); }
   else if(role==="guest"){ root.innerHTML=auth(); }
   else if(role==="pending"){ root.innerHTML=pending(); }
   else if(!staff){ root.innerHTML=auth(); }
-  else if(path==="/admin/rapports-user"){ root.innerHTML=reports(); }
-  else if(path==="/admin/securite"){ root.innerHTML=security(); }
-  else if(path==="/admin/emails" && adminLike){ root.innerHTML=emails(); }
-  else if(path==="/admin/newsletter" && adminLike){ root.innerHTML=newsletter(); }
-  else if(path==="/admin/versions" && adminLike){ root.innerHTML=versions(); }
+  else if(view==="rapports-user"){ root.innerHTML=reports(); }
+  else if(view==="securite"){ root.innerHTML=security(); }
+  else if(view==="emails" && adminLike){ root.innerHTML=emails(); }
+  else if(view==="newsletter" && adminLike){ root.innerHTML=newsletter(); }
+  else if(view==="versions" && adminLike){ root.innerHTML=versions(); }
   else { root.innerHTML=dashboard(); }
 
   document.getElementById("signup")?.addEventListener("click",()=>{
