@@ -1,28 +1,13 @@
-"""agent_pool.py — population virtuelle d'agents pour Blockus.
-
-Blockus peut exposer des millions d'agents logiques sans créer des millions
-de threads/processus/objets en RAM. Chaque agent est un identifiant déterministe
-qui pointe vers une petite « famille » spécialisée. Seuls les agents réellement
-utilisés sont matérialisés pendant une requête.
-
-Objectif :
-- rendre l'architecture réellement multi-agent ;
-- conserver la vitesse et la mémoire ;
-- permettre des agents utiles, décoratifs ou franchement inutiles ;
-- composer une équipe de quelques agents pour une mission donnée.
-"""
-
+"""agent_pool.py — population virtuelle d'agents pour Blockus."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
 import re
 import unicodedata
-from typing import Iterable
 
 VIRTUAL_AGENT_COUNT = 1_000_000
 MAX_TEAM_SIZE = 8
-
 
 @dataclass(frozen=True)
 class AgentSpec:
@@ -31,8 +16,6 @@ class AgentSpec:
     description: str
     category: str
 
-
-# Les familles sont volontairement petites : le million est virtuel, pas matérialisé.
 FAMILIES = (
     AgentSpec("general", "Généraliste", "raisonnement général et coordination", "utile"),
     AgentSpec("horloge", "Horloge", "donne date et heure", "utile"),
@@ -59,7 +42,6 @@ FAMILIES = (
     AgentSpec("bonjour", "Bonjour", "dit bonjour, c'est tout", "inutile"),
 )
 
-
 _KEYWORDS = {
     "horloge": ("heure", "date", "quelle heure", "quel jour"),
     "chrono": ("chrono", "minuteur", "timer", "compte a rebours"),
@@ -85,18 +67,26 @@ _KEYWORDS = {
     "bonjour": ("bonjour", "salut"),
 }
 
+def _normaliser_tache(task: str) -> str:
+    texte = unicodedata.normalize("NFD", str(task or "").lower())
+    texte = "".join(c for c in texte if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", texte).strip()
+
+# Normalize the immutable keyword table once at import time. Selection is a hot
+# path and does not need to redo Unicode normalization for every candidate.
+_NORMALIZED_KEYWORDS = {
+    key: tuple(_normaliser_tache(word) for word in words)
+    for key, words in _KEYWORDS.items()
+}
 
 def virtual_agent_id(index: int) -> str:
-    """Retourne un ID stable parmi le million d'agents virtuels."""
     if not isinstance(index, int) or not 0 <= index < VIRTUAL_AGENT_COUNT:
         raise ValueError("index d'agent hors limites")
     return f"agent-{index:06d}"
 
-
 def _index_for_key(key: str) -> int:
     digest = hashlib.blake2s(key.encode("utf-8"), digest_size=4).digest()
     return int.from_bytes(digest, "big") % VIRTUAL_AGENT_COUNT
-
 
 def spec_for(agent_id_or_key: str) -> AgentSpec:
     value = (agent_id_or_key or "").strip().lower()
@@ -107,14 +97,10 @@ def spec_for(agent_id_or_key: str) -> AgentSpec:
             return spec
     m = re.fullmatch(r"agent-(\d{6})", value)
     if m:
-        idx = int(m.group(1))
-        # La famille est dérivée de façon stable : aucun état n'est stocké.
-        return FAMILIES[idx % len(FAMILIES)]
+        return FAMILIES[int(m.group(1)) % len(FAMILIES)]
     return FAMILIES[_index_for_key(value) % len(FAMILIES)]
 
-
 def materialize(agent_id_or_key: str) -> dict:
-    """Matérialise uniquement la fiche légère de l'agent demandé."""
     value = (agent_id_or_key or "").strip().lower() or "general"
     if re.fullmatch(r"agent-\d{6}", value):
         agent_id = value
@@ -130,29 +116,14 @@ def materialize(agent_id_or_key: str) -> dict:
         "category": spec.category,
     }
 
-
-def _normaliser_tache(task: str) -> str:
-    """Normalise les accents et espaces pour une sélection robuste en français."""
-    texte = unicodedata.normalize("NFD", str(task or "").lower())
-    texte = "".join(c for c in texte if not unicodedata.combining(c))
-    return re.sub(r"\s+", " ", texte).strip()
-
-
 def select_agents(task: str, max_agents: int = 6) -> list[dict]:
-    """Sélectionne une petite équipe pertinente sans créer le million d'agents.
-
-    Le score privilégie les familles qui correspondent à plusieurs mots-clés
-    ou à une expression longue. Cela évite qu'un tri alphabétique fasse perdre
-    un spécialiste pertinent lorsque la mission demande plusieurs capacités.
-    """
     max_agents = max(1, min(MAX_TEAM_SIZE, int(max_agents)))
     normalized = _normaliser_tache(task)
     ranked: list[tuple[int, int, AgentSpec]] = []
 
     for order, spec in enumerate(FAMILIES):
         score = 0
-        for keyword in _KEYWORDS.get(spec.key, ()):
-            normalized_keyword = _normaliser_tache(keyword)
+        for normalized_keyword in _NORMALIZED_KEYWORDS.get(spec.key, ()):
             if normalized_keyword and normalized_keyword in normalized:
                 score += 1 + normalized_keyword.count(" ")
         if score:
@@ -166,7 +137,6 @@ def select_agents(task: str, max_agents: int = 6) -> list[dict]:
     ranked.sort(key=lambda item: (-item[0], item[1]))
     return [materialize(spec.key) for _score, _order, spec in ranked[:max_agents]]
 
-
 def population_info() -> dict:
     return {
         "virtual_agents": VIRTUAL_AGENT_COUNT,
@@ -174,7 +144,6 @@ def population_info() -> dict:
         "materialized_per_request_max": MAX_TEAM_SIZE,
         "processes_created_for_population": 0,
     }
-
 
 def format_team(task: str) -> str:
     team = select_agents(task)

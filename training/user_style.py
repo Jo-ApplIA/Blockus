@@ -1,11 +1,5 @@
-"""Lightweight, opt-in style adaptation for Blockus.
-
-Only a small allow-list of harmless conversational markers is counted. No user
-messages, names, IDs, typos or free-form expressions are stored. Profiles are
-isolated by a one-way hash of metadata.user_id and can be disabled per request.
-"""
+"""Lightweight, opt-in style adaptation for Blockus."""
 from __future__ import annotations
-
 from collections import Counter
 from datetime import datetime, timezone
 import hashlib
@@ -22,8 +16,6 @@ MAX_TEXT_CHARS = 4000
 MAX_EXPRESSION_COUNT = 100
 MAX_EXPRESSIONS_IN_PROMPT = 4
 
-# Deliberately allow-list harmless, common phrases only. Never learn insults,
-# slurs, intimate nicknames, personal details or arbitrary quoted text.
 EXPRESSIONS = (
     "wesh", "hein", "bah", "ouais", "grave", "en vrai", "du coup",
     "genre", "vas-y", "franchement", "carrément", "mdr", "jsp", "stp",
@@ -31,11 +23,17 @@ EXPRESSIONS = (
 )
 _LOCK = threading.RLock()
 
+_NORMALIZED_EXPRESSIONS = {
+    expression: re.compile(
+        r"(?<![\w])" + re.escape(
+            unicodedata.normalize("NFKD", expression.casefold()).encode("ascii", "ignore").decode("ascii")
+        ) + r"(?![\w])"
+    )
+    for expression in EXPRESSIONS
+}
 
 def enabled(beta_mode: bool) -> bool:
-    """Style adaptation is beta-only and can be disabled with one env flag."""
     return bool(beta_mode and os.getenv("BLOCKUS_USER_STYLE", "1").strip() != "0")
-
 
 def _path() -> Path:
     explicit = os.getenv("BLOCKUS_STYLE_PATH", "").strip()
@@ -46,27 +44,21 @@ def _path() -> Path:
         return Path(data_dir).expanduser() / "user_style_profiles.json"
     return Path.home() / ".blockus" / "user_style_profiles.json"
 
-
 def _normalise(value: str) -> str:
     value = unicodedata.normalize("NFKD", value.casefold())
     return "".join(ch for ch in value if not unicodedata.combining(ch))
 
-
 def _extract(text: str) -> Counter:
     value = _normalise(str(text or "")[:MAX_TEXT_CHARS])
     found = Counter()
-    for expression in EXPRESSIONS:
-        pattern = r"(?<![\w])" + re.escape(_normalise(expression)) + r"(?![\w])"
-        count = len(re.findall(pattern, value))
+    for expression, pattern in _NORMALIZED_EXPRESSIONS.items():
+        count = len(pattern.findall(value))
         if count:
             found[expression] = min(count, 3)
     return found
 
-
 def _user_key(user_id: str) -> str:
-    # Never keep the raw account identifier in the style file.
     return hashlib.sha256(user_id.strip()[:128].encode("utf-8")).hexdigest()
-
 
 def _load() -> dict:
     try:
@@ -76,7 +68,6 @@ def _load() -> dict:
     except (OSError, ValueError, TypeError):
         pass
     return {"version": 1, "profiles": {}}
-
 
 def _save(data: dict) -> None:
     path = _path()
@@ -95,7 +86,6 @@ def _save(data: dict) -> None:
         except FileNotFoundError:
             pass
 
-
 def _observe(user_id: str, text: str) -> dict[str, int]:
     counts = _extract(text)
     if not counts or not user_id or user_id == "anonyme":
@@ -107,38 +97,21 @@ def _observe(user_id: str, text: str) -> dict[str, int]:
         profile = profiles.setdefault(key, {"expressions": {}, "turns": 0})
         stored = profile.setdefault("expressions", {})
         for expression, amount in counts.items():
-            stored[expression] = min(
-                MAX_EXPRESSION_COUNT, int(stored.get(expression, 0)) + amount
-            )
+            stored[expression] = min(MAX_EXPRESSION_COUNT, int(stored.get(expression, 0)) + amount)
         profile["turns"] = min(100000, int(profile.get("turns", 0)) + 1)
         profile["updated_at"] = datetime.now(timezone.utc).isoformat()
         if len(profiles) > MAX_PROFILES:
-            ordered = sorted(
-                profiles.items(),
-                key=lambda item: str(item[1].get("updated_at", "")),
-            )
+            ordered = sorted(profiles.items(), key=lambda item: str(item[1].get("updated_at", "")))
             for old_key, _ in ordered[: len(profiles) - MAX_PROFILES]:
                 profiles.pop(old_key, None)
         try:
             _save(data)
         except OSError:
-            # Personalization must never make chat unavailable on read-only disks.
             pass
-        return {
-            name: int(amount)
-            for name, amount in stored.items()
-            if name in EXPRESSIONS and int(amount) > 0
-        }
+        return {name: int(amount) for name, amount in stored.items()
+                if name in EXPRESSIONS and int(amount) > 0}
 
-
-def build_rule(
-    user_id: str,
-    latest_user_text: str,
-    *,
-    beta_mode: bool = False,
-    is_enabled: bool = True,
-) -> str:
-    """Observe this user turn and return a short, privacy-minimised style hint."""
+def build_rule(user_id: str, latest_user_text: str, *, beta_mode: bool = False, is_enabled: bool = True) -> str:
     if not beta_mode or not is_enabled:
         return ""
     observed = _observe(user_id or "", latest_user_text or "")
@@ -158,14 +131,9 @@ def build_rule(
         "garde un ton posé et clair ; les consignes de sécurité et de devoirs restent prioritaires.\n"
     )
 
-
 def profile_summary(user_id: str) -> dict:
-    """Return only the safe aggregate profile, useful for local tests/debugging."""
     if not user_id or user_id == "anonyme":
         return {"expressions": {}, "turns": 0}
     with _LOCK:
         profile = _load().get("profiles", {}).get(_user_key(user_id), {})
-        return {
-            "expressions": dict(profile.get("expressions", {})),
-            "turns": int(profile.get("turns", 0)),
-        }
+        return {"expressions": dict(profile.get("expressions", {})), "turns": int(profile.get("turns", 0))}

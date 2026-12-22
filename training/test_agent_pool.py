@@ -49,3 +49,8 @@ def test_selection_normalise_les_accents_et_priorise_les_specialistes():
     assert "calcul" in keys
     assert "web" in keys
     assert keys.index("calcul") < keys.index("verificateur")
+
+
+def test_keyword_table_is_pre_normalized():
+    assert agent_pool._NORMALIZED_KEYWORDS["calcul"][0] == "calcul"
+    assert agent_pool._NORMALIZED_KEYWORDS["web"][0] == "actualite"
