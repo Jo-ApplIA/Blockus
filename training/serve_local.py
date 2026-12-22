@@ -583,15 +583,44 @@ def _sse(handler, event, data):
         pass
 
 
+def _sources_web(resultats):
+    """Extrait les sources web et leur attribue un numéro stable pour le tour courant."""
+    sources = []
+    vus = set()
+    for resultat in resultats:
+        for ligne in str(resultat).splitlines():
+            m = re.match(r"^- (.+?) — (https?://\\S+)$", ligne.strip())
+            if not m:
+                continue
+            titre, url = m.group(1).strip(), m.group(2).strip()
+            if url in vus:
+                continue
+            vus.add(url)
+            sources.append({"id": len(sources) + 1, "title": titre[:180], "url": url[:1000]})
+    return sources
+
+
+def _numeroter_resultats_web(resultats, sources):
+    """Ajoute [SOURCE N] aux lignes web pour que le modèle puisse citer la bonne source."""
+    index = {item["url"]: item["id"] for item in sources}
+    out = []
+    for resultat in resultats:
+        lignes = []
+        for ligne in str(resultat).splitlines():
+            m = re.match(r"^- (.+?) — (https?://\\S+)$", ligne.strip())
+            if m and m.group(2) in index:
+                lignes.append(f"- [SOURCE {index[m.group(2)]}] {m.group(1)} — {m.group(2)}")
+            else:
+                lignes.append(ligne)
+        out.append("\n".join(lignes))
+    return out
+
+
 def _generer_avec_outils(msgs, s, sur_morceau=None, ed_cfg=None):
-    """Génère la réponse en mode agentique : le modèle peut demander des outils
-    (balises <outil:...>), le serveur les exécute (training/agent.py) puis
-    relance la génération avec les résultats, jusqu'à AGENT_TURNS fois.
-    Les balises d'outil ne sont jamais montrées à l'élève (FiltreBalises) ;
-    les balises <memory:...> passent telles quelles vers l'appli.
-    Retourne (texte_final_nettoye, nb_de_tokens_émis)."""
+    """Génère la réponse en mode agentique. Retourne texte, tokens et sources web."""
     msgs_courants = list(msgs)
     total = 0
+    sources = []
     restants = AGENT_TURNS if AGENT_ON else 0
     while True:
         morceaux = []
@@ -609,11 +638,19 @@ def _generer_avec_outils(msgs, s, sur_morceau=None, ed_cfg=None):
         brut = "".join(morceaux)
         appels = analyser(brut)
         if not appels or restants <= 0:
-            return nettoyer(brut), total
+            return nettoyer(brut), total, sources
         resultats = []
         for nom, argument in appels:
             print(f"[agent] outil {nom}({argument[:60]})", flush=True)
             resultats.append(f"- {nom}({argument}) → {executer_outil(nom, argument, ed_cfg)}")
+        nouvelles = _sources_web(resultats)
+        deja = {item["url"] for item in sources}
+        for source in nouvelles:
+            if source["url"] not in deja:
+                source["id"] = len(sources) + 1
+                sources.append(source)
+                deja.add(source["url"])
+        resultats = _numeroter_resultats_web(resultats, sources)
         if sur_morceau is not None:
             sur_morceau("\n\n")
         msgs_courants = msgs_courants + [
@@ -621,10 +658,10 @@ def _generer_avec_outils(msgs, s, sur_morceau=None, ed_cfg=None):
             {"role": "user", "content": (
                 "RÉSULTATS DE TES OUTILS (ils font autorité, ne les invente pas) :\n"
                 + "\n".join(resultats)
-                + "\n\nContinue ta réponse à l'élève : redise en une phrase ce que tu as trouvé, puis réponds-lui directement.")},
+                + "\n\nContinue ta réponse : redise en une phrase ce que tu as trouvé, puis réponds directement. "
+                "Pour chaque phrase fondée sur une source web, termine la phrase par <source:N>, immédiatement à la fin de la phrase.")},
         ]
         restants -= 1
-
 
 def _handle_v1_messages(handler, body):
     """API compatible Anthropic : /v1/messages (JSON ou stream SSE)."""
@@ -674,7 +711,7 @@ def _handle_v1_messages(handler, body):
                         "delta": {"type": "text_delta", "text": piece},
                     })
 
-                texte, out_tokens = _generer_avec_outils(msgs, s, sur_morceau=_emettre, ed_cfg=ed_cfg)
+                texte, out_tokens, sources = _generer_avec_outils(msgs, s, sur_morceau=_emettre, ed_cfg=ed_cfg)
                 _enregistrer_memoire(eleve, texte)
                 _sse(handler, "content_block_stop", {
                     "type": "content_block_stop", "index": 0,
@@ -692,7 +729,7 @@ def _handle_v1_messages(handler, body):
             except (BrokenPipeError, ConnectionResetError):
                 print("[v1/messages stream] client parti avant la fin", flush=True)
         else:
-            texte, out_tokens = _generer_avec_outils(msgs, s, ed_cfg=ed_cfg)
+            texte, out_tokens, sources = _generer_avec_outils(msgs, s, ed_cfg=ed_cfg)
             _enregistrer_memoire(eleve, texte)
             usage_tokens = {"input_tokens": n_in, "output_tokens": out_tokens}
             _json_response(handler, 200, {
