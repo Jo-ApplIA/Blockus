@@ -781,7 +781,10 @@ class H(BaseHTTPRequestHandler):
         return hmac.compare_digest(key.encode(), AUTH_TOKEN.encode())
 
     def do_GET(self):
-        if self.path == "/health":
+        clean_path = self.path.split("?", 1)[0]
+        clean = clean_path.rstrip("/") or "/"
+
+        if clean == "/health":
             ok = _ready.is_set() and llm is not None
             _json_response(self, 200, {
                 "status": "error" if _load_error else ("ok" if ok else "loading"),
@@ -796,13 +799,25 @@ class H(BaseHTTPRequestHandler):
                 "error": _load_error,
             })
             return
-        if self.path.split("?")[0] in ("/", "/chat"):
-            # Page de chat pour tester Blockus dans un navigateur (la clé est demandée
-            # par la page et envoyée en x-api-key : rien n'est ouvert sans elle).
+
+        pages = {
+            "/": "home.html",
+            "/chat": "chat.html",
+            "/info": "info.html",
+            "/equipe": "team.html",
+            "/equipe/jd": "team-jd.html",
+            "/promo": "promo-blockus-v1.html",
+            "/promo.html": "promo-blockus-v1.html",
+        }
+        page = pages.get(clean.lower())
+        if page is None and (clean.lower() == "/admin" or clean.lower().startswith("/admin/")):
+            page = "admin.html"
+
+        if page:
             try:
-                html = (ROOT / "web" / "chat.html").read_bytes()
+                html = (ROOT / "web" / page).read_bytes()
             except OSError:
-                _json_response(self, 404, {"error": "web/chat.html absent."})
+                _json_response(self, 404, {"error": f"web/{page} absent."})
                 return
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -811,21 +826,28 @@ class H(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(html)
             return
-        if self.path.split("?")[0] in ("/promo", "/promo.html"):
-            # Page de presentation de Blockus v1 (statique, aucun jeton requis).
+
+        assets = {
+            "/web/ui.css": ("text/css; charset=utf-8", "ui.css"),
+            "/web/ui.js": ("application/javascript; charset=utf-8", "ui.js"),
+        }
+        asset = assets.get(clean)
+        if asset:
+            ctype, filename = asset
             try:
-                html = (ROOT / "web" / "promo-blockus-v1.html").read_bytes()
+                data = (ROOT / "web" / filename).read_bytes()
             except OSError:
-                _json_response(self, 404, {"error": "web/promo-blockus-v1.html absent."})
+                _json_response(self, 404, {"error": f"web/{filename} absent."})
                 return
             self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(html)))
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            self.wfile.write(html)
+            self.wfile.write(data)
             return
-        _json_response(self, 404, {"error": "Route inconnue (GET /, /chat, /promo, /health)."})
+
+        _json_response(self, 404, {"error": "Route inconnue."})
 
     def do_POST(self):
         if not self._auth_ok():
