@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accueil · Blockus</title><link rel="stylesheet" href="/web/ui.css"></head><body>
+<nav class="site-nav">
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">B</span><span>Blockus</span></a>
+  <div class="nav-links">
+    <a href="/">Accueil</a><a href="/chat">Chat</a><a href="/info">Info</a><a href="/equipe">Équipe</a><a href="/admin">Admin</a>
+  </div>
+  <a class="nav-action" href="/chat">Essayer →</a>
+</nav>
+<main class="page">
+<section class="hero">
+  <div class="processor-bg"></div>
+  <div class="container hero-center">
+    <div class="hero-kicker"><i></i> IA générale · agents · calcul · web</div>
+    <h1 class="hero-title"><span>Blockus</span></h1>
+    <p class="hero-sub">Une IA qui assemble les bons blocs pour réfléchir, vérifier, calculer, chercher et répondre. Une interface qui montre ce qui se passe au lieu de le cacher.</p>
+    <div class="hero-actions"><a class="btn primary" href="/chat">Parler à Blockus</a><a class="btn" href="#newsletter">S’abonner à la newsletter</a></div>
+    <div class="hero-stage" aria-label="Les agents de Blockus s’assemblent autour du cœur de Blockus">
+      <div class="core-logo">BLOCKUS</div>
+      <div class="agent-block">Orchestrateur</div><div class="agent-block">Web</div><div class="agent-block">Calcul</div><div class="agent-block">Vérification</div>
+      <div class="agent-block">Mémoire</div><div class="agent-block">Code</div><div class="agent-block">Style</div><div class="agent-block">Sécurité</div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal" id="ce-qu-il-fait"><div class="container">
+  <div class="section-head"><div><div class="eyebrow">01 · Ce que fait Blockus</div><h2>Des blocs spécialisés. Une seule réponse.</h2></div><p class="lead">Blockus coordonne plusieurs capacités quand elles sont utiles, puis rassemble leurs résultats avant de répondre.</p></div>
+  <div class="grid-3">
+    <article class="card"><div class="icon">🧠</div><h3>Comprendre</h3><p class="lead">Discussion générale, raisonnement, rédaction, explications et style de conversation adaptatif.</p></article>
+    <article class="card"><div class="icon">🔎</div><h3>Vérifier</h3><p class="lead">Recherche web lorsque l’information doit être récente, avec sources affichées dans la réponse.</p></article>
+    <article class="card"><div class="icon">⚙️</div><h3>Calculer</h3><p class="lead">Les calculs et les indicateurs de génération deviennent visibles dans l’interface.</p></article>
+  </div>
+</div></section>
+
+<section class="section tight reveal"><div class="container"><div class="card version-card">
+  <div><div class="eyebrow">02 · Meilleure version</div><h2>Rapide à lire. Clair à comprendre.</h2><p class="lead">Version publique affichée : <strong data-version="public"></strong>. Version technique complète : <code data-version="internal"></code>.</p></div>
+  <div><div class="version-label">build interne</div><div class="version-big">v2.38</div><div class="version-meta">2.38.1 · interface bêta</div></div>
+</div></div></section>
+
+<section class="section reveal" id="newsletter"><div class="container newsletter">
+  <div class="newsletter-copy"><div class="eyebrow">03 · Rester au courant</div><h2>Les nouveautés arrivent ici.</h2><p class="lead">Nouveaux agents, nouvelles versions, améliorations du chat, outils et expérimentations.</p></div>
+  <div class="card"><h3>S’abonner à la newsletter</h3><p class="lead">Entre ton e-mail. Pas besoin de compte Blockus pour cette inscription.</p>
+    <form class="newsletter-form" id="newsletter-form"><input type="email" placeholder="toi@exemple.fr" required aria-label="Adresse e-mail"><button class="btn primary" type="submit">S’abonner</button></form>
+    <div id="newsletter-state" class="legal" style="margin-top:12px"></div>
+  </div>
+</div></section>
+
+<section class="section reveal"><div class="container"><div class="section-head"><div><div class="eyebrow">04 · L’équipe</div><h2>Les personnes derrière les blocs.</h2></div><a class="btn" href="/equipe">Voir l’équipe →</a></div>
+  <div class="team-grid">
+    <article class="card"><div class="avatar">JD</div><h3>Jo</h3><p class="lead">Développement d’Appl’IA, création de Collégi’hein et direction créative de Blockus.</p><div class="pill-row"><span class="pill">IA</span><span class="pill">web</span><span class="pill">éducation</span><span class="pill">agents</span></div></article>
+    <article class="card"><div class="icon">🧩</div><h3>Blockus</h3><p class="lead">Le produit lui-même : modèle local, outils, orchestration, sécurité et expérience.</p></article>
+  </div>
+</div></section>
+
+<section class="section reveal"><div class="container"><div class="section-head"><div><div class="eyebrow">05 · Mises à jour</div><h2>Ce qui bouge.</h2></div></div>
+  <div class="update-list">
+    <div class="update"><div><strong>Refonte complète de l’interface</strong><span>Nouvelle home, nouveau chat, observabilité et panneau admin.</span></div><span>v2.38.x</span></div>
+    <div class="update"><div><strong>Sources web vérifiables</strong><span>Les résultats web peuvent afficher le titre et le favicon de la source.</span></div><span>beta</span></div>
+    <div class="update"><div><strong>Presse-papiers</strong><span>Texte, liens et images peuvent alimenter la conversation.</span></div><span>beta</span></div>
+  </div>
+</div></section>
+
+<section class="section tight reveal"><div class="container card legal"><div class="eyebrow">06 · Légal</div><h3>Une interface de préversion, pas un coffre-fort.</h3><p>Cette refonte est isolée en bêta. Les vues de newsletter, de rapports et d’administration présentent l’expérience et les flux ; la sécurisation serveur, le stockage durable et l’envoi réel d’e-mails devront être raccordés au backend avant publication.</p><p><strong>Confidentialité :</strong> pas d’historique de conversations dans cette interface. Les exemples et compteurs visibles ici servent à montrer le fonctionnement de l’UI.</p></div></section></main>
+<footer class="site-footer"><div class="container footer-row"><span>Blockus · interface bêta</span><span>v<span data-version="public"></span> · <a href="/info">Infos</a> · <a href="/admin">Admin</a></span></div></footer>
+<script src="/web/ui.js"></script></body></html>
