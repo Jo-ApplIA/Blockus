@@ -130,7 +130,7 @@
   const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let cle = lire("blockus_cle") || "";
   let historique = [];
-  let occupe = false;
+  let occupe = false;\n  let sourcesCourantes = [];
 
   async function sante() {
     try {
@@ -207,7 +207,7 @@
       if (!navigator.clipboard || !navigator.clipboard.read) throw new Error("Le presse-papiers avancé n’est pas disponible ici.");
       const items=await navigator.clipboard.read(); let texte="", imageUrl=null, source=null;
       for(const item of items){ if(!texte && item.types.includes("text/plain")) texte=await (await item.getType("text/plain")).text(); const type=item.types.find(t=>t.startsWith("image/")); if(!imageUrl && type) imageUrl=URL.createObjectURL(await item.getType(type)); }
-      texte=(texte||"").trim(); const possibleUrl=(texte.split(/\\s+/).find(x=>x.startsWith("http://")||x.startsWith("https://"))||"").replace(/[),.;]+$/,"");
+      texte=(texte||"").trim(); const possibleUrl=(texte.split(/\s+/).find(x=>x.startsWith("http://")||x.startsWith("https://"))||"").replace(/[),.;]+$/,"");
       if(possibleUrl){ let title=possibleUrl; try{title=new URL(possibleUrl).hostname;}catch(e){} source={id:1,title:title,url:possibleUrl}; }
       if(!texte && !imageUrl) throw new Error("Le presse-papiers est vide ou incompatible.");
       await envoyer("et "+(texte||"[image du presse-papiers]"),{imageUrl:imageUrl,source:source});
