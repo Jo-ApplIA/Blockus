@@ -51,6 +51,10 @@ def classify_task(text: str) -> str:
     value = str(text or "").lower()[:_MAX_ROUTER_TEXT]
     return _classify_task_cached(value)
 
+# Preserve the diagnostics/test API used by earlier Intelligence Core revisions.
+classify_task.cache_info = _classify_task_cached.cache_info
+classify_task.cache_clear = _classify_task_cached.cache_clear
+
 @lru_cache(maxsize=512)
 def _build_rule_cached(model_file: str, task: str) -> str:
     profile = detect_model_profile(model_file)
