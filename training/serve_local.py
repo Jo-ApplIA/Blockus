@@ -644,10 +644,10 @@ def _numeroter_resultats_web(resultats, sources, images):
     for resultat in resultats:
         lignes=[]
         for ligne in str(resultat).splitlines():
-            m=re.match(r"^- (.+?) — (https?://\\S+)$",ligne.strip())
+            m=re.match(r"^- (.+?) — (https?://\S+)$",ligne.strip())
             if m and m.group(2) in index:
                 lignes.append(f"- [SOURCE {index[m.group(2)]}] {m.group(1)} — {m.group(2)}"); continue
-            m=re.match(r"^- \\[IMAGE(?: \\d+)?\\] (.+?) — (https?://\\S+) — (https?://\\S+)$",ligne.strip())
+            m=re.match(r"^- \[IMAGE(?: \d+)?\] (.+?) — (https?://\S+) — (https?://\S+)$",ligne.strip())
             if m and m.group(2) in image_index:
                 lignes.append(f"- [IMAGE {image_index[m.group(2)]}] {m.group(1)} — {m.group(2)} — {m.group(3)}"); continue
             lignes.append(ligne)
