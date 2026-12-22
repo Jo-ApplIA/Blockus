@@ -868,7 +868,7 @@ def _telecharger_image_publique(url):
             headers={"User-Agent": "Blockus/2.7 media-proxy", "Accept": "image/*,*/*;q=0.5"},
         )
         try:
-            with opener.open(req, timeout=DELAI_WEB) as response:
+            with opener.open(req, timeout=10) as response:
                 _adresse_publique(response.geturl())
                 content_type = response.headers.get_content_type()
                 if not content_type.startswith("image/"):
