@@ -202,8 +202,8 @@ CONCISION_RULE = (
     "Développe seulement si l'élève le demande ou si la question l'exige."
 )
 
-RESPONSE_FORMAT_BETA = (
-    "\n\n─── Mise en forme lisible (bêta) ───\n"
+RESPONSE_FORMAT_GUIDE = (
+    "\n\n─── Mise en forme lisible ───\n"
     "Écris comme un texte que l'on a envie de lire. Utilise Markdown simple : titres courts avec ##, "
     "paragraphes séparés par une ligne vide, listes à puces ou numérotées pour les étapes, **gras** "
     "pour les idées importantes, `code` pour les petits éléments techniques et " + "```" + " pour les blocs de code. "
@@ -389,7 +389,7 @@ def _build_messages(body):
     sys_txt += CONCISION_RULE
     if AGENT_ON:
         sys_txt += regle_agent()
-    sys_txt += RESPONSE_FORMAT_BETA
+    sys_txt += RESPONSE_FORMAT_GUIDE
     msgs = [{"role": "system", "content": sys_txt}]
     for m in body.get("messages") or []:
         if not isinstance(m, dict):
@@ -609,7 +609,7 @@ def _sources_web(resultats):
     vus = set()
     for resultat in resultats:
         for ligne in str(resultat).splitlines():
-            m = re.match(r"^- (.+?) — (https?://\\S+)$", ligne.strip())
+            m = re.match(r"^- (.+?) — (https?://\S+)$", ligne.strip())
             if not m:
                 continue
             titre, url = m.group(1).strip(), m.group(2).strip()
@@ -622,14 +622,17 @@ def _sources_web(resultats):
 
 def _images_web(resultats):
     """Extrait les résultats d'images de l'outil web."""
-    images=[]; vus=set()
+    images = []
+    vus = set()
     for resultat in resultats:
         for ligne in str(resultat).splitlines():
-            m=re.match(r"^- \\[IMAGE(?: \\d+)?\\] (.+?) — (https?://\\S+) — (https?://\\S+)$",ligne.strip())
-            if not m: continue
-            if m.group(2) in vus: continue
+            m = re.match(r"^- \[IMAGE(?: \d+)?\] (.+?) — (https?://\S+) — (https?://\S+)$", ligne.strip())
+            if not m:
+                continue
+            if m.group(2) in vus:
+                continue
             vus.add(m.group(2))
-            images.append({'id':len(images)+1,'title':m.group(1)[:180],'image_url':m.group(2)[:1200],'url':m.group(3)[:1200]})
+            images.append({"id": len(images) + 1, "title": m.group(1)[:180], "image_url": m.group(2)[:1200], "url": m.group(3)[:1200]})
     return images
 
 
