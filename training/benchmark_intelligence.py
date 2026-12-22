@@ -24,7 +24,7 @@ def main():
     for prompt, expected in CASES:
         task = classify_task(prompt)
         assert task == expected, (prompt, task, expected)
-        rule = build_rule(prompt, "Qwen2.5-7B-Instruct-Q4_K_M.gguf", beta=True)
+        rule = build_rule("Qwen2.5-7B-Instruct-Q4_K_M.gguf", prompt)
         assert "vérifie" in rule.lower() or "verify" in rule.lower()
     assert detect_model_profile("Mistral-7B-Instruct-v0.3.gguf") == "mistral"
     assert detect_model_profile("Qwen2.5-7B-Instruct.gguf") == "qwen"
