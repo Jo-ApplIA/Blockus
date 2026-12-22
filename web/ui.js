@@ -34,10 +34,7 @@
       e.preventDefault();
       const email = q("input[type=email]", form)?.value.trim().toLowerCase();
       if(!email) return;
-      const list = JSON.parse(localStorage.getItem("blockus_newsletter") || "[]");
-      if(!list.includes(email)) list.push(email);
-      localStorage.setItem("blockus_newsletter", JSON.stringify(list));
-      if(state) state.textContent = "Merci ! Ton inscription est enregistrée dans cette préversion.";
+      if(state) state.textContent = "Merci ! La demande d’inscription est prête. L’envoi réel sera raccordé au backend newsletter.";
       form.reset();
     });
   }
