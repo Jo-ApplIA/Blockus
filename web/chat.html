@@ -152,7 +152,7 @@
 
   function favicon(url) { try { return new URL("/favicon.ico", url).href; } catch (e) { return ""; } }
   function rendreSources(texte, sources) {
-    const frag = document.createDocumentFragment(), re = /<source:(\\d+)>/g; let pos = 0, m;
+    const frag = document.createDocumentFragment(), re = /<source:(\d+)>/g; let pos = 0, m;
     while ((m = re.exec(texte)) !== null) {
       if (m.index > pos) frag.appendChild(document.createTextNode(propre(texte.slice(pos, m.index))));
       const source = (sources || []).find((s) => Number(s.id) === Number(m[1]));
@@ -164,7 +164,7 @@
       pos = re.lastIndex;
     }
     if (pos < texte.length) frag.appendChild(document.createTextNode(propre(texte.slice(pos)))); return frag;
-  }\n
+  }
   function bulle(classe, texte, sources = []) {
     const acc = $("accueil"); if (acc) acc.remove(); const d = document.createElement("div"); d.className = "msg " + classe;
     if (classe === "ia" && sources.length) d.appendChild(rendreSources(texte, sources)); else d.textContent = texte;
