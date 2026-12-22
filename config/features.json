@@ -303,6 +303,28 @@
         "prompts/system.assistant.md"
       ],
       "note": "Apprentissage local de marqueurs familiers autorisés (ex. wesh, hein, grave) par compte. Aucun message complet ni identifiant brut n'est conservé. Désactivation globale via BLOCKUS_USER_STYLE=0 ou par requête via metadata.user_style=false."
+    },
+    "webSourceCitations": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/agent.py",
+        "training/serve_local.py",
+        "web/chat.html"
+      ],
+      "note": "Citations web bêta : <source:N> devient favicon + titre en gras, avec lien vers la page source."
+    },
+    "clipboardContext": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "web/chat.html"
+      ],
+      "note": "Presse-papiers bêta : texte exact, URL et aperçu image. Les images sont affichées mais ne sont pas analysées par le modèle texte actuel."
     }
   }
 }
