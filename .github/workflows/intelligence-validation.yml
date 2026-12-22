@@ -1,0 +1,32 @@
+name: Intelligence Core validation
+
+on:
+  pull_request:
+    paths:
+      - "data/intelligence_sft_v3.jsonl"
+      - "training/intelligence.py"
+      - "training/prepare_sft.py"
+      - "training/benchmark_intelligence.py"
+  push:
+    branches: [main]
+    paths:
+      - "data/intelligence_sft_v3.jsonl"
+      - "training/intelligence.py"
+      - "training/prepare_sft.py"
+      - "training/benchmark_intelligence.py"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate SFT v3
+        run: python training/prepare_sft.py --input data/intelligence_sft_v3.jsonl --output /tmp/intelligence_sft_v3_clean.jsonl
+      - name: Run Intelligence Core benchmark
+        run: python training/benchmark_intelligence.py
