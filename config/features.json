@@ -322,9 +322,34 @@
       "publishedToAll": false,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
+        "web/chat.html",
+        "training/serve_local.py"
+      ],
+      "note": "Presse-papiers bêta : copier une réponse en texte + HTML, copier les liens des sources, afficher les visuels web et tenter de copier chaque image via un proxy authentifié."
+    },
+    "responseFormattingBeta": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/serve_local.py",
         "web/chat.html"
       ],
-      "note": "Presse-papiers bêta : texte exact, URL et aperçu image. Les images sont affichées mais ne sont pas analysées par le modèle texte actuel."
+      "note": "Mise en forme bêta : Markdown simple, paragraphes, listes, titres, blocs de code, emojis avec parcimonie et longueur adaptée à la question."
+    },
+    "webImageSearchBeta": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/agent.py",
+        "training/test_agent.py",
+        "training/serve_local.py",
+        "web/chat.html"
+      ],
+      "note": "Recherche d'images web bêta via <outil:image:requête>, avec marqueurs <image:N>, affichage dans la réponse et copie d'image possible depuis le chat."
     }
   }
 }
