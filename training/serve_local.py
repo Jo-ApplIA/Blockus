@@ -389,8 +389,7 @@ def _build_messages(body):
     sys_txt += CONCISION_RULE
     if AGENT_ON:
         sys_txt += regle_agent()
-    if BETA_MODE:
-        sys_txt += RESPONSE_FORMAT_BETA
+    sys_txt += RESPONSE_FORMAT_BETA
     msgs = [{"role": "system", "content": sys_txt}]
     for m in body.get("messages") or []:
         if not isinstance(m, dict):
