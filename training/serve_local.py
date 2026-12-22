@@ -713,6 +713,8 @@ def _handle_v1_messages(handler, body):
 
                 texte, out_tokens, sources = _generer_avec_outils(msgs, s, sur_morceau=_emettre, ed_cfg=ed_cfg)
                 _enregistrer_memoire(eleve, texte)
+                for source in sources:
+                    _sse(handler, "blockus_source", {"type": "blockus_source", **source})
                 _sse(handler, "content_block_stop", {
                     "type": "content_block_stop", "index": 0,
                 })
@@ -736,6 +738,7 @@ def _handle_v1_messages(handler, body):
                 "id": msg_id, "type": "message", "role": "assistant",
                 "model": model_name,
                 "content": [{"type": "text", "text": texte}],
+                "blockus_sources": sources,
                 "stop_reason": "max_tokens" if out_tokens >= s["max_tokens"] else "end_turn",
                 "stop_sequence": None,
                 "usage": usage_tokens,
