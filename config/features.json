@@ -325,7 +325,7 @@
         "web/chat.html",
         "training/serve_local.py"
       ],
-      "note": "Presse-papiers bêta : copier une réponse en texte + HTML, copier les liens des sources, afficher les visuels web et tenter de copier chaque image via un proxy authentifié."
+      "note": "Presse-papiers : copier une réponse en texte + HTML, copier les liens des sources, afficher les visuels web et tenter de copier chaque image via un proxy authentifié."
     },
     "responseFormattingBeta": {
       "enabled": true,
@@ -336,7 +336,7 @@
         "training/serve_local.py",
         "web/chat.html"
       ],
-      "note": "Mise en forme bêta : Markdown simple, paragraphes, listes, titres, blocs de code, emojis avec parcimonie et longueur adaptée à la question."
+      "note": "Mise en forme : Markdown simple, paragraphes, listes, titres, blocs de code, emojis avec parcimonie et longueur adaptée à la question."
     },
     "webImageSearch": {
       "enabled": true,
@@ -349,7 +349,7 @@
         "training/serve_local.py",
         "web/chat.html"
       ],
-      "note": "Recherche d'images web bêta via <outil:image:requête>, avec marqueurs <image:N>, affichage dans la réponse et copie d'image possible depuis le chat."
+      "note": "Recherche d'images web via <outil:image:requête>, avec marqueurs <image:N>, affichage dans la réponse et copie d'image possible depuis le chat."
     }
   }
 }
