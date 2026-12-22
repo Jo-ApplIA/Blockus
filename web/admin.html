@@ -1,5 +1,5 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin · Blockus</title><link rel="stylesheet" href="/web/ui.css"></head><body>
-<nav class="site-nav"><a class="brand" href="/"><span class="brand-mark">B</span><span>Blockus</span></a><div class="nav-links"><a href="/">Accueil</a><a href="/chat">Chat</a><a href="/info">Info</a><a href="/equipe">Équipe</a><a href="/admin" class="active">Admin</a></div></nav>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin · Blockus</title><link rel="stylesheet" href="ui.css"></head><body>
+<nav class="site-nav"><a class="brand" href="index.html"><span class="brand-mark">B</span><span>Blockus</span></a><div class="nav-links"><a href="index.html">Accueil</a><a href="chat.html">Chat</a><a href="info.html">Info</a><a href="team.html">Équipe</a><a href="admin.html" class="active">Admin</a></div></nav>
 <main class="page"><section class="admin-shell"><div class="container" id="admin-root"></div></section></main>
 <script>
 (() => {
@@ -23,13 +23,13 @@
     const links=(staff?common:[]).concat(adminLike?adminOnly:[]);
     return '<aside class="admin-side"><h3>Panel Blockus</h3><p>Barre latérale persistante · rôle : <b>'+role+'</b></p>' +
       '<nav class="admin-nav">'+links.map(x=>'<a href="'+x[1]+'" class="'+(path===x[1]?'active':'')+'">'+x[0]+'</a>').join("")+'</nav>' +
-      '<div class="admin-group"><b>Compte</b><a href="/admin/neworconnect">S’inscrire / se connecter</a></div></aside>';
+      '<div class="admin-group"><b>Compte</b><a href="admin.html#neworconnect">S’inscrire / se connecter</a></div></aside>';
   }
   function auth(){
     return '<div class="admin-login"><div class="auth-card"><div class="eyebrow">/admin/neworconnect</div><h2>Entrer dans l’équipe.</h2><p class="lead">Le compte Blockus peut exister avant même d’avoir un grade. Le premier inscrit devient super-admin dans cette préversion ; les suivants soumettent une demande de grade.</p><div class="auth-actions"><button class="btn primary" id="signup">S’inscrire</button><button class="btn" id="login">Se connecter</button></div><div class="legal">Préversion UI : les comptes et les rôles sont stockés localement dans ce navigateur en attendant le backend d’authentification.</div></div></div>';
   }
   function pending(){
-    return '<div class="admin-login"><div class="auth-card"><div class="eyebrow">Demande en cours</div><h2>En attente du super-admin.</h2><p class="lead">Ton compte '+(name||"Blockus")+' a été enregistré. Dans le flux prévu, le premier admin traite cette demande et choisit <b>admin</b> ou <b>modo</b>.</p><div class="notice">Aucun onglet de modération n’est visible tant que le grade n’est pas validé.</div><p style="margin-top:20px"><a class="btn" href="/admin/neworconnect">Changer de compte</a></p></div></div>';
+    return '<div class="admin-login"><div class="auth-card"><div class="eyebrow">Demande en cours</div><h2>En attente du super-admin.</h2><p class="lead">Ton compte '+(name||"Blockus")+' a été enregistré. Dans le flux prévu, le premier admin traite cette demande et choisit <b>admin</b> ou <b>modo</b>.</p><div class="notice">Aucun onglet de modération n’est visible tant que le grade n’est pas validé.</div><p style="margin-top:20px"><a class="btn" href="admin.html#neworconnect">Changer de compte</a></p></div></div>';
   }
   function page(title,body){ return '<div class="admin-layout"><div class="admin-main"><div class="page-title" style="padding-top:0"><div class="eyebrow">'+path+'</div><h1>'+title+'</h1></div>'+body+'</div>'+nav()+'</div>'; }
   function dashboard(){
@@ -71,10 +71,10 @@
       localStorage.setItem("blockus_demo_role","pending"); localStorage.setItem("blockus_demo_account",user);
       alert("Demande de grade enregistrée : elle attend la validation du super-admin.");
     }
-    location.href="/admin";
+    location.href="admin.html";
   });
   document.getElementById("login")?.addEventListener("click",()=>{
-    const user=window.prompt("Nom d’utilisateur"); if(user){localStorage.setItem("blockus_demo_account",user); if(!localStorage.getItem("blockus_demo_role"))localStorage.setItem("blockus_demo_role","guest"); location.href="/admin";}
+    const user=window.prompt("Nom d’utilisateur"); if(user){localStorage.setItem("blockus_demo_account",user); if(!localStorage.getItem("blockus_demo_role"))localStorage.setItem("blockus_demo_role","guest"); location.href="admin.html";}
   });
   document.querySelectorAll(".role-btn").forEach(btn=>btn.addEventListener("click",()=>{
     const i=Number(btn.dataset.i), newRole=btn.dataset.role, arr=JSON.parse(localStorage.getItem("blockus_demo_pending")||"[]");
