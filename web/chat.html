@@ -130,7 +130,8 @@
   const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let cle = lire("blockus_cle") || "";
   let historique = [];
-  let occupe = false;\n  let sourcesCourantes = [];
+  let occupe = false;
+  let sourcesCourantes = [];
 
   async function sante() {
     try {
