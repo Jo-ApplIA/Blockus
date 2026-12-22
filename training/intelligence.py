@@ -13,14 +13,15 @@ from functools import lru_cache
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT / "config" / "intelligence.json").read_text(encoding="utf-8"))
 
-# Compile the router patterns once. Requests are frequent and the patterns are
-# immutable, so compiling them per message only adds avoidable CPU work.
+# Compile immutable router patterns once. Requests are frequent, so compiling
+# regexes per request only adds avoidable CPU work.
 _TASK_PATTERNS = {
     "code": re.compile(r"\b(python|html|css|javascript|typescript|json|sql|rust|java|c\+\+|c#|code|bug|fonction|classe|api)\b"),
     "math": re.compile(r"\b(calcul(?:e|er|s|ant)?|équation|equation|math|fraction|pourcentage|dérivée|derivee|intégrale|integrale)\b"),
     "factual": re.compile(r"\b(aujourd'hui|actualité|actu|prix|sorti|date|qui est|quand|où|source)\b"),
     "creative": re.compile(r"\b(chanson|histoire|poème|poeme|idée|idee|scénario|scenario|créatif|creatif)\b"),
 }
+_MAX_ROUTER_TEXT = 4000
 
 def enabled(beta_mode: bool) -> bool:
     return bool(beta_mode and CONFIG.get("enabled_in_beta_only", True))
@@ -39,17 +40,20 @@ def detect_model_profile(model_file: str) -> str:
     return "generic"
 
 @lru_cache(maxsize=512)
-def classify_task(text: str) -> str:
-    value = (text or "").lower()
+def _classify_task_cached(value: str) -> str:
     for task in ("code", "math", "factual", "creative"):
         if _TASK_PATTERNS[task].search(value):
             return task
     return "general"
 
+def classify_task(text: str) -> str:
+    """Classify a bounded text so the cache cannot retain huge request bodies."""
+    value = str(text or "").lower()[:_MAX_ROUTER_TEXT]
+    return _classify_task_cached(value)
+
 @lru_cache(maxsize=512)
-def build_rule(model_file: str, user_text: str) -> str:
+def _build_rule_cached(model_file: str, task: str) -> str:
     profile = detect_model_profile(model_file)
-    task = classify_task(user_text)
     spec = CONFIG["model_profiles"].get(profile, CONFIG["model_profiles"]["generic"])
     modes = CONFIG["task_modes"].get(task, CONFIG["task_modes"]["general"])
     skills = ", ".join(spec["strengths"])
@@ -69,6 +73,14 @@ def build_rule(model_file: str, user_text: str) -> str:
         "Si plusieurs approches sont possibles, choisis la plus simple, robuste "
         "et testable. N'affirme jamais avoir exécuté un code si aucun outil ne l'a exécuté.\n"
     )
+
+def build_rule(model_file: str, user_text: str) -> str:
+    """Build the same deterministic rule while caching only bounded keys."""
+    return _build_rule_cached(model_file, classify_task(user_text))
+
+# Keep the public cache introspection used by existing tests and diagnostics.
+build_rule.cache_info = _build_rule_cached.cache_info
+build_rule.cache_clear = _build_rule_cached.cache_clear
 
 def benchmark_cases() -> list[dict]:
     return [
