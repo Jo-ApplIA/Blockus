@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Info · Blockus</title><link rel="stylesheet" href="/web/ui.css"></head><body>
+<nav class="site-nav">
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">B</span><span>Blockus</span></a>
+  <div class="nav-links">
+    <a href="/">Accueil</a><a href="/chat">Chat</a><a href="/info">Info</a><a href="/equipe">Équipe</a><a href="/admin">Admin</a>
+  </div>
+  <a class="nav-action" href="/chat">Essayer →</a>
+</nav>
+<main class="page">
+<section class="container page-title reveal"><div class="eyebrow">Blockus · /info</div><h1>Tout comprendre sur Blockus.</h1><p>La page d’accueil présente. Ici, on explique : architecture, modes, versions, rapports, calculs et limites de la préversion.</p></section>
+<section class="section tight reveal"><div class="container prose">
+  <div class="notice">Blockus reste le même moteur. Cette refonte change principalement l’interface et l’organisation des informations.</div>
+  <h2>Une IA en blocs</h2><p>Le principe est de pouvoir appeler plusieurs capacités spécialisées quand elles sont utiles : calcul, recherche web, vérification, sécurité, mémoire locale et orchestration. L’utilisateur voit mieux ce que l’interface lui expose, sans avoir à connaître les détails internes du modèle.</p>
+  <h2>Les versions</h2><p>Blockus conserve une version technique à trois composantes, par exemple <code>2.38.1</code>. L’interface publique raccourcit cet affichage en <strong>v2.3</strong> pour rester lisible.</p>
+  <h2>Les trois modes du chat</h2><div class="grid-3"><article class="card"><h3>Chat seulement</h3><p>Une interface centrée sur la discussion.</p></article><article class="card"><h3>Chat et Calcule</h3><p>Mode par défaut : discussion + panneau d’observation des calculs de génération.</p></article><article class="card"><h3>Calculs seulement</h3><p>Vue technique pour regarder les métriques plutôt que la conversation.</p></article></div>
+  <h2>Pas d’historique par défaut</h2><p>La refonte ne crée pas une bibliothèque de conversations. Une session est une session : l’utilisateur n’a pas à fouiller une sidebar remplie d’anciens chats.</p>
+  <h2>Le compteur CO₂</h2><p>L’interface réserve un emplacement clair pour le CO₂ émis par génération. Tant que la télémétrie réelle du serveur n’est pas branchée, la valeur affichée est explicitement présentée comme une <strong>estimation d’interface</strong>, pas comme une mesure scientifique.</p>
+  <h2>Les rapports utilisateur</h2><p>Après une réponse de l’IA, une série de questions facultatives apparaît : plaisir de la réponse, longueur souhaitée, utilité, clarté, précision, ton, vitesse, sources, calculs, etc. Cliquer sur un emoji envoie le choix associé au rapport et retire cette question jusqu’à la prochaine réponse.</p>
+  <h2>Compte Blockus</h2><p>Le compte reste facultatif pour le chat. La nouvelle interface n’impose pas de compte juste pour discuter.</p>
+  <h2>À propos de l’admin</h2><p>Le panneau d’administration propose une vue d’ensemble, des rapports, la sécurité, les utilisateurs, la newsletter et les e-mails. La préversion UI montre les écrans et les rôles ; le stockage des comptes et les droits réels devront être assurés côté serveur.</p>
+</div></section></main>
+<footer class="site-footer"><div class="container footer-row"><span>Blockus · interface bêta</span><span>v<span data-version="public"></span> · <a href="/info">Infos</a> · <a href="/admin">Admin</a></span></div></footer>
+<script src="/web/ui.js"></script></body></html>
