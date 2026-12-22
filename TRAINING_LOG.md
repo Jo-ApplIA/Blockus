@@ -136,3 +136,12 @@ Préparé pour le run #3c (Qwen2.5-7B, GPU), d'après les 3 faiblesses notées a
 - L'outil `<outil:image:requête>` permet à tous les utilisateurs de rechercher des illustrations avec DuckDuckGo Images ; `<image:N>` insère la bonne image dans la réponse.
 - Le bouton « 📋 Copier l'image » récupère une image publique via `POST /api/media`, protégé par la clé serveur, limité à 5 Mo et avec refus des hôtes privés/redirections vers des hôtes privés. Le navigateur convertit l'image en PNG pour le presse-papiers ; si ce n'est pas possible, le lien est copié.
 - Les fonctionnalités sont déclarées publiques dans `config/features.json` (`betaOnly: false`, `publishedToAll: true`).
+
+
+## Intelligence Core — extension SFT v3 (22/12/2026)
+- data/intelligence_sft_v3.jsonl ajoute 16 exemples originaux centrés sur le français naturel, le style léger, les réponses courtes, la vérification des informations récentes, le code, les maths guidées, le multilingue et l'orchestration d'agents.
+- Le dataset reste séparé des données d'évaluation existantes et passe par training/prepare_sft.py avant tout entraînement.
+- training/benchmark_intelligence.py vérifie 5 routes de tâches (code, math, factual, creative, general) et 3 profils de modèles (Mistral, Qwen, DeepSeek).
+- Cette étape prépare l'entraînement ; elle ne prétend pas avoir modifié les poids du Qwen GGUF. Le fine-tuning réel reste une étape GPU séparée avec checkpoint Transformers local.
+- intelligence-validation.yml valide automatiquement le dataset et le routeur sur les PR et pushes concernés.
+- pages.yml publie l'interface statique web/ sur GitHub Pages après fusion dans main.
