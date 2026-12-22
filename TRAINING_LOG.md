@@ -127,3 +127,12 @@ Préparé pour le run #3c (Qwen2.5-7B, GPU), d'après les 3 faiblesses notées a
 - Tests : `python -m pytest training/test_memoire.py -v` (14 tests, sans modèle ni réseau). CLI : `python training/memoire.py ajouter|chercher|compter`.
 - Flag `config/features.json` : `memoireVectorielle` (bêta-only, publication via l'onglet « Merge Push » du panel admin).
 - À mesurer après le run #3c (7B) : pertinence de la recherche (k=3, seuil cosinus 0,12) sur de vraies conversations d'élèves, et temps d'indexation avec plusieurs centaines de souvenirs.
+
+
+## Formatage, presse-papiers et illustrations web (22/12/2026) — publication générale
+- La règle de réponse lisible est active pour tous : Markdown simple, paragraphes courts, titres/listes quand utiles, blocs de code, emojis mesurés et longueur adaptée à la question.
+- Le chat actuel (nouvelle interface) rend ce Markdown avec des éléments DOM créés en sécurité, sans injecter le HTML brut du modèle.
+- Chaque réponse propose « 📋 Copier la réponse » (texte + HTML) et « 🔗 Copier les liens » (sources et visuels).
+- L'outil `<outil:image:requête>` permet à tous les utilisateurs de rechercher des illustrations avec DuckDuckGo Images ; `<image:N>` insère la bonne image dans la réponse.
+- Le bouton « 📋 Copier l'image » récupère une image publique via `POST /api/media`, protégé par la clé serveur, limité à 5 Mo et avec refus des hôtes privés/redirections vers des hôtes privés. Le navigateur convertit l'image en PNG pour le presse-papiers ; si ce n'est pas possible, le lien est copié.
+- Les fonctionnalités sont déclarées publiques dans `config/features.json` (`betaOnly: false`, `publishedToAll: true`).

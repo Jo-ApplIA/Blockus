@@ -17,7 +17,7 @@ CONFIG = json.loads((ROOT / "config" / "intelligence.json").read_text(encoding="
 # immutable, so compiling them per message only adds avoidable CPU work.
 _TASK_PATTERNS = {
     "code": re.compile(r"\b(python|html|css|javascript|typescript|json|sql|rust|java|c\+\+|c#|code|bug|fonction|classe|api)\b"),
-    "math": re.compile(r"\b(calcul|équation|equation|math|fraction|pourcentage|dérivée|derivee|intégrale|integrale)\b"),
+    "math": re.compile(r"\b(calcul(?:e|er|s|ant)?|équation|equation|math|fraction|pourcentage|dérivée|derivee|intégrale|integrale)\b"),
     "factual": re.compile(r"\b(aujourd'hui|actualité|actu|prix|sorti|date|qui est|quand|où|source)\b"),
     "creative": re.compile(r"\b(chanson|histoire|poème|poeme|idée|idee|scénario|scenario|créatif|creatif)\b"),
 }

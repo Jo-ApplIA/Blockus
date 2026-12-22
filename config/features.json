@@ -306,8 +306,8 @@
     },
     "webSourceCitations": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/agent.py",
@@ -318,13 +318,41 @@
     },
     "clipboardContext": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
-        "web/chat.html"
+        "web/chat.html",
+        "web/ui.css",
+        "training/serve_local.py"
       ],
-      "note": "Presse-papiers bêta : texte exact, URL et aperçu image. Les images sont affichées mais ne sont pas analysées par le modèle texte actuel."
+      "note": "Presse-papiers public : copier les réponses et leurs liens, afficher les visuels web et copier les images dans le presse-papiers via un proxy authentifié."
+    },
+    "responseFormatting": {
+      "enabled": true,
+      "betaOnly": false,
+      "publishedToAll": true,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/serve_local.py",
+        "web/chat.html",
+        "web/ui.css"
+      ],
+      "note": "Mise en forme lisible pour tous : paragraphes, titres, listes, gras, code, emojis avec parcimonie et longueur adaptée à la question."
+    },
+    "webImageSearch": {
+      "enabled": true,
+      "betaOnly": false,
+      "publishedToAll": true,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/agent.py",
+        "training/test_agent.py",
+        "training/serve_local.py",
+        "web/chat.html",
+        "web/ui.css"
+      ],
+      "note": "Recherche d'images web pour tous via <outil:image:requête>, affichage inline avec <image:N> et copie PNG des images depuis le chat."
     }
   }
 }

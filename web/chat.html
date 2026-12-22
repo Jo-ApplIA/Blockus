@@ -40,19 +40,127 @@
   function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c])); }
   function bubble(kind,text){ const d=document.createElement("div"); d.className="bubble "+kind; d.textContent=text; messages.appendChild(d); messages.scrollTop=messages.scrollHeight; return d; }
   function estimate(text){ return Math.max(1,Math.ceil(String(text||"").length/4)); }
-  function renderSources(text,sources){
-    const frag=document.createDocumentFragment(), re=/<source:(\d+)>/g; let pos=0,m;
+  function renderInline(text,sources=[],images=[]){
+    const frag=document.createDocumentFragment();
+    const re=/(<source:(\d+)>|<image:(\d+)>|\[([^\]]+)\]\((https?:\/\/[^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*)/g;
+    let pos=0,m;
     while((m=re.exec(text))!==null){
       if(m.index>pos) frag.appendChild(document.createTextNode(text.slice(pos,m.index)));
-      const s=(sources||[]).find(x=>Number(x.id)===Number(m[1]));
-      if(s){ const a=document.createElement("a"); a.href=s.url; a.target="_blank"; a.rel="noopener noreferrer"; a.className="source-link";
-        const img=document.createElement("img"); try{img.src=new URL("/favicon.ico",s.url).href;}catch(_){}
-        img.alt=""; img.onerror=()=>img.style.display="none"; const strong=document.createElement("strong"); strong.textContent=s.title||s.url; a.append(img,strong); frag.appendChild(a);
-      } else frag.appendChild(document.createTextNode(m[0]));
+      if(m[1].startsWith("<source:")){
+        const source=sources.find(x=>Number(x.id)===Number(m[2]));
+        if(source){
+          const a=document.createElement("a");a.href=source.url;a.target="_blank";a.rel="noopener noreferrer";a.className="source-link";
+          const img=document.createElement("img");try{img.src=new URL("/favicon.ico",source.url).href;}catch(_){}
+          img.alt="";img.onerror=()=>img.style.display="none";
+          const strong=document.createElement("strong");strong.textContent=source.title||source.url;a.append(img,strong);frag.append(a);
+        }else frag.appendChild(document.createTextNode(m[0]));
+      }else if(m[1].startsWith("<image:")){
+        const image=images.find(x=>Number(x.id)===Number(m[3]));
+        if(image) frag.appendChild(renderImage(image));else frag.appendChild(document.createTextNode(m[0]));
+      }else if(m[5]){
+        const a=document.createElement("a");a.href=m[5];a.target="_blank";a.rel="noopener noreferrer";a.textContent=m[4];frag.append(a);
+      }else if(m[6]){
+        const code=document.createElement("code");code.textContent=m[6];frag.append(code);
+      }else if(m[7]){
+        const strong=document.createElement("strong");strong.textContent=m[7];frag.append(strong);
+      }else if(m[8]){
+        const em=document.createElement("em");em.textContent=m[8];frag.append(em);
+      }
       pos=re.lastIndex;
     }
     if(pos<text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
     return frag;
+  }
+
+  function renderImage(image){
+    const figure=document.createElement("figure");figure.className="web-image-card";
+    const img=document.createElement("img");img.className="web-image";img.src=image.image_url;
+    img.alt=image.title||"Illustration trouvée sur le web";img.loading="lazy";img.onerror=()=>figure.remove();
+    const caption=document.createElement("figcaption");
+    const link=document.createElement("a");link.href=image.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=image.title||"Source de l’image";
+    const copy=document.createElement("button");copy.type="button";copy.className="copy-action";copy.textContent="📋 Copier l’image";copy.onclick=()=>copyImage(image,copy);
+    caption.append(link,copy);figure.append(img,caption);return figure;
+  }
+
+  function renderMessage(text,sources=[],images=[]){
+    const root=document.createElement("div");root.className="answer-content";
+    const lines=text.replace(/\r/g,"").split("\n");let i=0;
+    while(i<lines.length){
+      const line=lines[i].trimEnd();
+      if(!line.trim()){i++;continue;}
+      if(line.startsWith("```")){
+        const code=[];i++;
+        while(i<lines.length&&!lines[i].startsWith("```")){code.push(lines[i]);i++;}
+        if(i<lines.length)i++;
+        const pre=document.createElement("pre"),el=document.createElement("code");el.textContent=code.join("\n");pre.append(el);root.append(pre);continue;
+      }
+      const heading=line.match(/^(#{1,3})\s+(.+)$/);
+      if(heading){const h=document.createElement(heading[1].length===1?"h2":heading[1].length===2?"h3":"h4");h.append(renderInline(heading[2],sources,images));root.append(h);i++;continue;}
+      const quote=line.match(/^>\s?(.+)$/);
+      if(quote){const q=document.createElement("blockquote");q.append(renderInline(quote[1],sources,images));root.append(q);i++;continue;}
+      if(/^[-*]\s+/.test(line)){
+        const ul=document.createElement("ul");
+        while(i<lines.length){const item=lines[i].trimEnd().match(/^[-*]\s+(.+)$/);if(!item)break;const li=document.createElement("li");li.append(renderInline(item[1],sources,images));ul.append(li);i++;}
+        root.append(ul);continue;
+      }
+      if(/^\d+[.)]\s+/.test(line)){
+        const ol=document.createElement("ol");
+        while(i<lines.length){const item=lines[i].trimEnd().match(/^\d+[.)]\s+(.+)$/);if(!item)break;const li=document.createElement("li");li.append(renderInline(item[1],sources,images));ol.append(li);i++;}
+        root.append(ol);continue;
+      }
+      const paragraph=[line.trim()];i++;
+      while(i<lines.length&&lines[i].trim()&&!/^(#{1,3})\s+/.test(lines[i])&&!/^[-*]\s+/.test(lines[i])&&!/^\d+[.)]\s+/.test(lines[i])&&!/^>\s?/.test(lines[i])&&!lines[i].startsWith("```")){paragraph.push(lines[i].trim());i++;}
+      const p=document.createElement("p");p.append(renderInline(paragraph.join(" "),sources,images));root.append(p);
+    }
+    return root;
+  }
+
+  function addClipboardActions(target,sources=[],images=[]){
+    const actions=document.createElement("div");actions.className="clipboard-actions";
+    const copy=document.createElement("button");copy.type="button";copy.className="copy-action copy-answer";copy.textContent="📋 Copier la réponse";copy.onclick=()=>copyAnswer(target,copy);actions.append(copy);
+    if(sources.length||images.length||target.querySelector("a[href]")){
+      const links=document.createElement("button");links.type="button";links.className="copy-action";links.textContent="🔗 Copier les liens";links.onclick=()=>copyLinks(target,sources,images,links);actions.append(links);
+    }
+    target.append(actions);
+  }
+
+  async function copyAnswer(target,button){
+    const content=target.querySelector(".answer-content");if(!content)return;
+    try{
+      const plain=content.innerText.trim();
+      if(navigator.clipboard?.write&&window.ClipboardItem){
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/plain":new Blob([plain],{type:"text/plain"}),
+          "text/html":new Blob([content.innerHTML],{type:"text/html"})
+        })]);
+      }else await navigator.clipboard.writeText(plain);
+      const old=button.textContent;button.textContent="✅ Copié";setTimeout(()=>button.textContent=old,1400);
+    }catch(err){button.textContent="Copie indisponible";setTimeout(()=>button.textContent="📋 Copier la réponse",1500);}
+  }
+
+  async function copyLinks(target,sources=[],images=[],button){
+    const urls=[...sources.map(x=>x.url),...images.flatMap(x=>[x.url,x.image_url]),...Array.from(target.querySelectorAll(".answer-content a[href]")).map(a=>a.href)];
+    const unique=[...new Set(urls.filter(Boolean))];if(!unique.length)return;
+    try{await navigator.clipboard.writeText(unique.join("\n"));const old=button.textContent;button.textContent="✅ Liens copiés";setTimeout(()=>button.textContent=old,1400);}
+    catch(err){button.textContent="Copie indisponible";setTimeout(()=>button.textContent="🔗 Copier les liens",1500);}
+  }
+
+  async function copyImage(image,button){
+    try{
+      const headers={"content-type":"application/json"};const key=apiKey();if(key)headers["x-api-key"]=key;
+      const response=await fetch("/api/media",{method:"POST",headers,body:JSON.stringify({url:image.image_url})});
+      if(!response.ok)throw new Error("Image indisponible");
+      const blob=await response.blob();const bitmap=await createImageBitmap(blob);
+      const canvas=document.createElement("canvas");canvas.width=bitmap.width;canvas.height=bitmap.height;
+      canvas.getContext("2d").drawImage(bitmap,0,0);bitmap.close?.();
+      const png=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(new Error("conversion PNG impossible")),"image/png"));
+      if(!navigator.clipboard?.write||!window.ClipboardItem)throw new Error("copie d’image non prise en charge");
+      await navigator.clipboard.write([new ClipboardItem({"image/png":png})]);
+      const old=button.textContent;button.textContent="✅ Image copiée";setTimeout(()=>button.textContent=old,1400);
+    }catch(err){
+      try{await navigator.clipboard.writeText(image.image_url);const old=button.textContent;button.textContent="🔗 Lien copié";setTimeout(()=>button.textContent=old,1400);}
+      catch(_){button.textContent="Copie indisponible";setTimeout(()=>button.textContent="📋 Copier l’image",1500);}
+    }
   }
 
   function addFeedback(target){
@@ -86,7 +194,7 @@
     e.preventDefault(); const text=input.value.trim(); if(!text||busy)return;
     input.value=""; input.style.height="auto"; busy=true; sendBtn.disabled=true;
     bubble("user",text); history.push({role:"user",content:text});
-    const reply=bubble("ai","…"), sources=[], start=performance.now();
+    const reply=bubble("ai","…"), sources=[], images=[], start=performance.now();
     try{
       const k=apiKey();
       const headers={"content-type":"application/json"}; if(k) headers["x-api-key"]=k;
@@ -99,13 +207,20 @@
           const evt=buffer.slice(0,i); buffer=buffer.slice(i+2); const line=evt.split("\n").find(x=>x.startsWith("data: ")); if(!line)continue;
           try{ const d=JSON.parse(line.slice(6));
             if(d.type==="blockus_source") sources.push(d);
+            if(d.type==="blockus_image") images.push(d);
             if(d.type==="content_block_delta"&&d.delta?.text){ out+=d.delta.text; reply.textContent=out; messages.scrollTop=messages.scrollHeight; }
           }catch(_){}
         }
       }
       if(!out)throw new Error("Réponse vide.");
       history.push({role:"assistant",content:out});
-      reply.textContent=""; reply.appendChild(renderSources(out,sources));
+      reply.textContent=""; reply.appendChild(renderMessage(out,sources,images));
+      if(images.length&&!/<image:\d+>/.test(out)){
+        const gallery=document.createElement("div");gallery.className="web-images";
+        const title=document.createElement("div");title.className="web-images-title";title.textContent="🖼️ Visuels trouvés sur le web";gallery.append(title);
+        images.slice(0,2).forEach(image=>gallery.append(renderImage(image)));reply.append(gallery);
+      }
+      addClipboardActions(reply,sources,images);
       const meta=document.createElement("span"); meta.className="feedback-note"; meta.style.display="block"; meta.textContent="Réponse reçue en "+((performance.now()-start)/1000).toFixed(1)+" s."; reply.appendChild(meta);
       turns++;
       const tin=estimate(history.map(m=>m.content).join("\n")), tout=estimate(out), elapsed=(performance.now()-start)/1000;
