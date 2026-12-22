@@ -215,7 +215,7 @@
       if(!out)throw new Error("Réponse vide.");
       history.push({role:"assistant",content:out});
       reply.textContent=""; reply.appendChild(renderMessage(out,sources,images));
-      if(images.length&&!/<image:\\d+>/.test(out)){
+      if(images.length&&!/<image:\d+>/.test(out)){
         const gallery=document.createElement("div");gallery.className="web-images";
         const title=document.createElement("div");title.className="web-images-title";title.textContent="🖼️ Visuels trouvés sur le web";gallery.append(title);
         images.slice(0,2).forEach(image=>gallery.append(renderImage(image)));reply.append(gallery);
