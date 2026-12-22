@@ -1,0 +1,87 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin · Blockus</title><link rel="stylesheet" href="/web/ui.css"></head><body>
+<nav class="site-nav"><a class="brand" href="/"><span class="brand-mark">B</span><span>Blockus</span></a><div class="nav-links"><a href="/">Accueil</a><a href="/chat">Chat</a><a href="/info">Info</a><a href="/equipe">Équipe</a><a href="/admin" class="active">Admin</a></div></nav>
+<main class="page"><section class="admin-shell"><div class="container" id="admin-root"></div></section></main>
+<script>
+(() => {
+  const root=document.getElementById("admin-root"), path=location.pathname.replace(/\\/+$/,"")||"/admin";
+  const role=localStorage.getItem("blockus_demo_role")||"guest", name=localStorage.getItem("blockus_demo_account")||"";
+  const staff=["super-admin","admin","modo"].includes(role);
+  const adminLike=["super-admin","admin"].includes(role);
+  const superAdmin=role==="super-admin";
+
+  const common=[
+    ["Vue d’ensemble","/admin"],
+    ["Rapports user","/admin/rapports-user"],
+    ["Sécurité","/admin/securite"]
+  ];
+  const adminOnly=[
+    ["Emails","/admin/emails"],
+    ["Newsletter","/admin/newsletter"],
+    ["Versions","/admin/versions"]
+  ];
+  function nav(){
+    const links=(staff?common:[]).concat(adminLike?adminOnly:[]);
+    return '<aside class="admin-side"><h3>Panel Blockus</h3><p>Barre latérale persistante · rôle : <b>'+role+'</b></p>' +
+      '<nav class="admin-nav">'+links.map(x=>'<a href="'+x[1]+'" class="'+(path===x[1]?'active':'')+'">'+x[0]+'</a>').join("")+'</nav>' +
+      '<div class="admin-group"><b>Compte</b><a href="/admin/neworconnect">S’inscrire / se connecter</a></div></aside>';
+  }
+  function auth(){
+    return '<div class="admin-login"><div class="auth-card"><div class="eyebrow">/admin/neworconnect</div><h2>Entrer dans l’équipe.</h2><p class="lead">Le compte Blockus peut exister avant même d’avoir un grade. Le premier inscrit devient super-admin dans cette préversion ; les suivants soumettent une demande de grade.</p><div class="auth-actions"><button class="btn primary" id="signup">S’inscrire</button><button class="btn" id="login">Se connecter</button></div><div class="legal">Préversion UI : les comptes et les rôles sont stockés localement dans ce navigateur en attendant le backend d’authentification.</div></div></div>';
+  }
+  function pending(){
+    return '<div class="admin-login"><div class="auth-card"><div class="eyebrow">Demande en cours</div><h2>En attente du super-admin.</h2><p class="lead">Ton compte '+(name||"Blockus")+' a été enregistré. Dans le flux prévu, le premier admin traite cette demande et choisit <b>admin</b> ou <b>modo</b>.</p><div class="notice">Aucun onglet de modération n’est visible tant que le grade n’est pas validé.</div><p style="margin-top:20px"><a class="btn" href="/admin/neworconnect">Changer de compte</a></p></div></div>';
+  }
+  function page(title,body){ return '<div class="admin-layout"><div class="admin-main"><div class="page-title" style="padding-top:0"><div class="eyebrow">'+path+'</div><h1>'+title+'</h1></div>'+body+'</div>'+nav()+'</div>'; }
+  function dashboard(){
+    return page("Le centre de contrôle",'<p class="lead">Une vue rapide des rapports, de la sécurité, des e-mails et des versions.</p><div class="stat-grid"><div class="stat"><strong>0</strong><span>signalements en attente</span></div><div class="stat"><strong>0</strong><span>admins / modos validés</span></div><div class="stat"><strong>0</strong><span>abonnés newsletter</span></div></div><div class="card" style="margin-top:16px"><h3>C’est quoi être admin / modo ?</h3><p class="lead"><b>Admin</b> : gérer les équipes, la sécurité, les rapports et les publications. <b>Modo</b> : traiter les signalements et surveiller les usages, sans accès aux commandes réservées aux admins.</p></div></div>');
+  }
+  function reports(){ return page("Rapports user",'<div class="grid-2"><div class="card"><h3>Taille des réponses</h3><div class="metric">0</div><p class="lead">Répartition courte / moyenne / longue.</p></div><div class="card"><h3>Intérêt des réponses</h3><div class="metric">—</div><p class="lead">Évaluations 👍 / 👎 par question.</p></div><div class="card"><h3>Questions restantes</h3><div class="metric">15</div><p class="lead">Chaque nouvelle réponse recrée la liste facultative.</p></div><div class="card"><h3>Modes</h3><div class="metric">3</div><p class="lead">Chat, hybride, calculs.</p></div></div>'); }
+  function security(){
+    const pendingKey="blockus_demo_pending";
+    const pendingUsers=JSON.parse(localStorage.getItem(pendingKey)||"[]");
+    const rows=pendingUsers.length?pendingUsers.map((u,i)=>'<tr><td>'+u.name+'</td><td>en attente</td><td><button class="btn role-btn" data-i="'+i+'" data-role="admin">Admin</button> <button class="btn role-btn" data-i="'+i+'" data-role="modo">Modo</button> <button class="btn" data-i="'+i+'" data-role="reject">Refuser</button></td></tr>').join(""):'<tr><td colspan="3">Aucune demande en attente.</td></tr>';
+    const approve=superAdmin?'<div class="card" style="margin-top:16px"><h3>Demandes admin / modo</h3><table class="table"><thead><tr><th>Compte</th><th>État</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'';
+    return page("Sécurité",'<div class="grid-2"><div class="card"><h3>Utilisateurs signalés</h3><div class="metric">0</div><p class="lead">À raccorder au backend de modération.</p></div><div class="card"><h3>Nombre d’utilisateurs</h3><div class="metric">0</div><p class="lead">Statistique serveur.</p></div></div>'+approve);
+  }
+  function emails(){ return page("Emails",'<div class="card"><h3>Envoyer un mail</h3><p class="lead">Expéditeur prévu : <b>Blockus@outlook.com</b>. Le connecteur Outlook sera branché côté backend ; cette page est l’interface de composition et de ciblage.</p><div class="grid-2"><label>Destinataires<select><option>Tous</option><option>Admins</option><option>Abonnés à la newsletter</option><option>Comptes</option><option>Modos</option></select></label><label>Objet<input placeholder="Objet du message"></label></div><label style="display:block;margin-top:12px">Message<textarea rows="9" placeholder="Ton message…"></textarea></label><button class="btn primary" style="margin-top:12px">Préparer l’envoi</button></div>'); }
+  function newsletter(){ return page("Newsletter",'<div class="card"><h3>Abonnés</h3><p class="lead">Cette vue centralisera les inscriptions de la page d’accueil et les campagnes.</p><table class="table"><thead><tr><th>Adresse</th><th>État</th><th>Source</th></tr></thead><tbody><tr><td>—</td><td><span class="status">Aucune donnée serveur</span></td><td>préversion</td></tr></tbody></table></div>'); }
+  function versions(){ return page("Versions",'<div class="card"><h3>Publication</h3><p class="lead">Les nouveautés doivent rester en bêta puis passer par le mécanisme « Merge Push » quand elles sont validées.</p><table class="table"><thead><tr><th>Technique</th><th>Public</th><th>Canal</th></tr></thead><tbody><tr><td>2.38.1</td><td>v2.3</td><td><span class="status">beta</span></td></tr></tbody></table></div>'); }
+
+  if(path==="/admin/neworconnect"){ root.innerHTML=auth(); }
+  else if(role==="guest"){ root.innerHTML=auth(); }
+  else if(role==="pending"){ root.innerHTML=pending(); }
+  else if(!staff){ root.innerHTML=auth(); }
+  else if(path==="/admin/rapports-user"){ root.innerHTML=reports(); }
+  else if(path==="/admin/securite"){ root.innerHTML=security(); }
+  else if(path==="/admin/emails" && adminLike){ root.innerHTML=emails(); }
+  else if(path==="/admin/newsletter" && adminLike){ root.innerHTML=newsletter(); }
+  else if(path==="/admin/versions" && adminLike){ root.innerHTML=versions(); }
+  else { root.innerHTML=dashboard(); }
+
+  document.getElementById("signup")?.addEventListener("click",()=>{
+    const user=window.prompt("Nom d’utilisateur Blockus"); if(!user)return;
+    const existing=localStorage.getItem("blockus_demo_role");
+    if(!existing || existing==="guest"){
+      localStorage.setItem("blockus_demo_role","super-admin");
+      localStorage.setItem("blockus_demo_account",user);
+      alert("Premier inscrit : super-admin dans cette préversion.");
+    } else {
+      const arr=JSON.parse(localStorage.getItem("blockus_demo_pending")||"[]");
+      arr.push({name:user,at:new Date().toISOString()}); localStorage.setItem("blockus_demo_pending",JSON.stringify(arr));
+      localStorage.setItem("blockus_demo_role","pending"); localStorage.setItem("blockus_demo_account",user);
+      alert("Demande de grade enregistrée : elle attend la validation du super-admin.");
+    }
+    location.href="/admin";
+  });
+  document.getElementById("login")?.addEventListener("click",()=>{
+    const user=window.prompt("Nom d’utilisateur"); if(user){localStorage.setItem("blockus_demo_account",user); if(!localStorage.getItem("blockus_demo_role"))localStorage.setItem("blockus_demo_role","guest"); location.href="/admin";}
+  });
+  document.querySelectorAll(".role-btn").forEach(btn=>btn.addEventListener("click",()=>{
+    const i=Number(btn.dataset.i), newRole=btn.dataset.role, arr=JSON.parse(localStorage.getItem("blockus_demo_pending")||"[]");
+    const item=arr[i]; if(!item)return;
+    if(newRole==="reject"){arr.splice(i,1);}
+    else { /* L’interface de préversion démontre l’action ; le compte réel sera lié au backend. */ localStorage.setItem("blockus_demo_last_role",JSON.stringify({name:item.name,role:newRole})); arr.splice(i,1);}
+    localStorage.setItem("blockus_demo_pending",JSON.stringify(arr)); location.reload();
+  }));
+})();
+</script></body></html>

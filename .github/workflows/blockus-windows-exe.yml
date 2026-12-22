@@ -117,7 +117,7 @@ jobs:
           --add-data "training/garde_securite.py;training"
           --add-data "training/fiches.py;training"
           --add-data "data/fiches.json;data"
-          --add-data "web/chat.html;web"
+          --add-data "web;web"
           --add-data "prompts;prompts"
           --add-data "config;config"
           --collect-all llama_cpp
