@@ -129,9 +129,9 @@ Préparé pour le run #3c (Qwen2.5-7B, GPU), d'après les 3 faiblesses notées a
 - À mesurer après le run #3c (7B) : pertinence de la recherche (k=3, seuil cosinus 0,12) sur de vraies conversations d'élèves, et temps d'indexation avec plusieurs centaines de souvenirs.
 
 
-## Mise en forme + presse-papiers web (22/12/2026) — bêta
-- Le mode bêta ajoute une règle de réponse lisible : Markdown simple, paragraphes courts, titres/listes quand utile, blocs de code, emojis avec parcimonie et longueur adaptée à la question.
-- `web/chat.html` rend désormais ce Markdown de façon sûre, ajoute « 📋 Copier » et « 🔗 Copier les liens », puis affiche les visuels web trouvés.
-- Nouveau `<outil:image:requête>` bêta : Blockus peut chercher des illustrations via DuckDuckGo Images et renvoyer des marqueurs `<image:N>`.
+## Mise en forme + presse-papiers web (22/12/2026) — publication générale
+- La règle de réponse lisible est maintenant active pour tous les utilisateurs : Markdown simple, paragraphes courts, titres/listes quand utile, blocs de code, emojis avec parcimonie et longueur adaptée à la question.
+- `web/chat.html` rend ce Markdown de façon sûre, ajoute « 📋 Copier » et « 🔗 Copier les liens », puis affiche les visuels web trouvés.
+- L'outil `<outil:image:requête>` permet à tous les utilisateurs de rechercher des illustrations via DuckDuckGo Images et renvoie des marqueurs `<image:N>`.
 - `training/serve_local.py` expose `POST /api/media` authentifié pour récupérer une image publique et la convertir côté navigateur en PNG copiable dans le presse-papiers, avec filtrage des hôtes privés.
-- Les fonctionnalités restent `betaOnly` et sont prévues pour publication ultérieure via « Merge Push ».
+- Les trois fonctionnalités sont publiées pour tous (`betaOnly: false`, `publishedToAll: true`). La recherche d'images peut être coupée par `BLOCKUS_IMAGE_SEARCH=0`.
