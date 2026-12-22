@@ -219,3 +219,23 @@ def test_note_exercice_impose_que_leleve_donne_la_reponse_finale():
 
 def test_note_exercice_ne_bloque_pas_une_question_de_cours():
     assert garde_securite.note_exercice("c'est quoi une équation ?") == ""
+
+
+def test_recherche_images_refusee_hors_beta(monkeypatch):
+    monkeypatch.setattr(agent, 'IMAGE_SEARCH_BETA', False)
+    assert 'réservée aux bêta-testeurs' in agent.executer_outil('image', 'chat robot')
+
+def test_images_depuis_json_normalise_les_resultats():
+    payload = {'results': [
+        {'title': '<b>Robot</b> 🤖', 'image': 'https://cdn.example/robot.png', 'url': 'https://example.com/robot'},
+        {'title': 'vignette', 'thumbnail': 'https://cdn.example/thumb.jpg', 'source': 'https://example.com/page'},
+    ]}
+    images = agent._images_depuis_json(payload)
+    assert len(images) == 2
+    assert images[0]['title'] == 'Robot 🤖'
+    assert images[0]['image_url'].endswith('robot.png')
+    assert images[1]['url'] == 'https://example.com/page'
+
+def test_recherche_images_beta_est_exposee_dans_la_regle(monkeypatch):
+    monkeypatch.setattr(agent, 'IMAGE_SEARCH_BETA', True)
+    assert '<outil:image: requête>' in agent.regle_agent()
