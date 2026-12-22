@@ -318,8 +318,8 @@
     },
     "clipboardContext": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "web/chat.html",
@@ -329,8 +329,8 @@
     },
     "responseFormattingBeta": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/serve_local.py",
@@ -338,10 +338,10 @@
       ],
       "note": "Mise en forme bêta : Markdown simple, paragraphes, listes, titres, blocs de code, emojis avec parcimonie et longueur adaptée à la question."
     },
-    "webImageSearchBeta": {
+    "webImageSearch": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/agent.py",
