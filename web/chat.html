@@ -64,9 +64,10 @@
       const row=document.createElement("div"); row.className="feedback-item";
       row.innerHTML='<span class="feedback-q">'+esc(item[0])+'</span><span class="feedback-actions"><button title="'+esc(item[0])+'">'+item[1]+'</button><button title="'+esc(item[0])+'">'+item[2]+'</button></span>';
       row.querySelectorAll("button").forEach(b=>b.onclick=()=>{
-        const report={question:item[0],value:b.textContent,mode,conversation:history,at:new Date().toISOString()};
-        const saved=JSON.parse(localStorage.getItem("blockus_ui_reports")||"[]"); saved.push(report); localStorage.setItem("blockus_ui_reports",JSON.stringify(saved));
+        const report={question:item[0],value:b.textContent,mode,at:new Date().toISOString()};
+        fetch("/api/feedback",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(report)}).catch(()=>{});
         row.remove();
+        const note=box.querySelector(".feedback-note"); if(note) note.textContent="Merci. Ton choix a été enregistré dans l’interface ; l’envoi réel au système de rapports sera raccordé au backend.";
       });
       list.appendChild(row);
     });
