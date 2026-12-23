@@ -5,26 +5,54 @@ routing, verification, tool use, coding focus and multilingual instruction
 following. It does not copy model weights, private prompts or hidden reasoning.
 """
 from __future__ import annotations
+
 import json
 import pathlib
 import re
+import unicodedata
 from functools import lru_cache
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT / "config" / "intelligence.json").read_text(encoding="utf-8"))
 
 # Compile immutable router patterns once. Requests are frequent, so compiling
-# regexes per request only adds avoidable CPU work.
+# regexes per request only adds avoidable CPU work. Each signal has a weight so
+# mixed prompts are classified by evidence rather than by the first keyword.
 _TASK_PATTERNS = {
-    "code": re.compile(r"\b(python|html|css|javascript|typescript|json|sql|rust|java|c\+\+|c#|code|bug|fonction|classe|api)\b"),
-    "math": re.compile(r"\b(calcul(?:e|er|s|ant)?|équation|equation|math|fraction|pourcentage|dérivée|derivee|intégrale|integrale)\b"),
-    "factual": re.compile(r"\b(aujourd'hui|actualité|actu|prix|sorti|date|qui est|quand|où|source)\b"),
-    "creative": re.compile(r"\b(chanson|histoire|poème|poeme|idée|idee|scénario|scenario|créatif|creatif)\b"),
+    "code": (
+        (re.compile(r"\b(python|html|css|javascript|typescript|json|sql|rust|java|c\+\+|c#)\b"), 2),
+        (re.compile(r"\b(code|bug|fonction|classe|api|programme|programmation|script)\b"), 1),
+        (re.compile(r"\b(corrige|débogue|debug|compile|compiler|erreur de syntaxe)\b"), 2),
+    ),
+    "math": (
+        (re.compile(r"\b(calcul(?:e|er|s|ant)?|équation|equation|math|fraction|pourcentage|dérivée|derivee|intégrale|integrale)\b"), 2),
+        (re.compile(r"\b(résous|resous|résoudre|resoudre|combien|résultat|resultat|arithmétique|arithmetique)\b"), 1),
+    ),
+    "factual": (
+        (re.compile(r"\b(aujourd'hui|actualité|actualité|actu|prix|sorti|date|source|récent|recente|dernière|derniere)\b"), 2),
+        (re.compile(r"\b(qui est|quand|où|ou)\b"), 1),
+    ),
+    "creative": (
+        (re.compile(r"\b(chanson|histoire|poème|poeme|slogan|scénario|scenario|créatif|creatif)\b"), 2),
+        (re.compile(r"\b(écris|ecris|écrire|ecrire|invente|inventer|idée|idee|imagine|imaginer)\b"), 1),
+    ),
 }
+_TASK_PRIORITY = ("code", "math", "factual", "creative")
 _MAX_ROUTER_TEXT = 4000
+
+
+def _normalize_router_text(text: str) -> str:
+    """Normalize once so accented and unaccented French forms route alike."""
+    value = str(text or "").lower()[:_MAX_ROUTER_TEXT]
+    return "".join(
+        char for char in unicodedata.normalize("NFKD", value)
+        if not unicodedata.combining(char)
+    )
+
 
 def enabled(beta_mode: bool) -> bool:
     return bool(beta_mode and CONFIG.get("enabled_in_beta_only", True))
+
 
 @lru_cache(maxsize=32)
 def detect_model_profile(model_file: str) -> str:
@@ -39,21 +67,28 @@ def detect_model_profile(model_file: str) -> str:
         return "llama"
     return "generic"
 
+
 @lru_cache(maxsize=512)
 def _classify_task_cached(value: str) -> str:
-    for task in ("code", "math", "factual", "creative"):
-        if _TASK_PATTERNS[task].search(value):
-            return task
-    return "general"
+    scores = {task: 0 for task in _TASK_PRIORITY}
+    for task in _TASK_PRIORITY:
+        for pattern, weight in _TASK_PATTERNS[task]:
+            if pattern.search(value):
+                scores[task] += weight
+
+    best_task = max(_TASK_PRIORITY, key=lambda task: (scores[task], -_TASK_PRIORITY.index(task)))
+    return best_task if scores[best_task] else "general"
+
 
 def classify_task(text: str) -> str:
-    """Classify a bounded text so the cache cannot retain huge request bodies."""
-    value = str(text or "").lower()[:_MAX_ROUTER_TEXT]
-    return _classify_task_cached(value)
+    """Classify bounded, normalized text so routing stays fast and cache-safe."""
+    return _classify_task_cached(_normalize_router_text(text))
+
 
 # Preserve the diagnostics/test API used by earlier Intelligence Core revisions.
 classify_task.cache_info = _classify_task_cached.cache_info
 classify_task.cache_clear = _classify_task_cached.cache_clear
+
 
 @lru_cache(maxsize=512)
 def _build_rule_cached(model_file: str, task: str) -> str:
@@ -78,13 +113,16 @@ def _build_rule_cached(model_file: str, task: str) -> str:
         "et testable. N'affirme jamais avoir exécuté un code si aucun outil ne l'a exécuté.\n"
     )
 
+
 def build_rule(model_file: str, user_text: str) -> str:
     """Build the same deterministic rule while caching only bounded keys."""
     return _build_rule_cached(model_file, classify_task(user_text))
 
+
 # Keep the public cache introspection used by existing tests and diagnostics.
 build_rule.cache_info = _build_rule_cached.cache_info
 build_rule.cache_clear = _build_rule_cached.cache_clear
+
 
 def benchmark_cases() -> list[dict]:
     return [
