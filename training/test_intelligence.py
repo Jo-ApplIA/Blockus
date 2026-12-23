@@ -14,6 +14,19 @@ def test_task_router():
     assert intelligence.classify_task("calcule cette équation") == "math"
     assert intelligence.classify_task("quelle est la date de sortie ?") == "factual"
     assert intelligence.classify_task("écris une chanson") == "creative"
+    assert intelligence.classify_task("Wesh, explique-moi les agents IA") == "general"
+
+
+def test_router_scores_mixed_prompts():
+    assert intelligence.classify_task("calcule cette équation puis vérifie le résultat") == "math"
+    assert intelligence.classify_task("corrige le bug dans mon script Python") == "code"
+    assert intelligence.classify_task("quelle est la date de sortie et le prix ?") == "factual"
+
+
+def test_router_handles_accents_and_cpp():
+    assert intelligence.classify_task("corrige mon programme C++") == "code"
+    assert intelligence.classify_task("quelle est l'actualité récente ?") == "factual"
+    assert intelligence.classify_task("résous cette équation") == "math"
 
 
 def test_beta_gate():
