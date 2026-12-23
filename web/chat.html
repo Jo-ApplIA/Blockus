@@ -199,7 +199,14 @@
       const k=apiKey();
       const headers={"content-type":"application/json"}; if(k) headers["x-api-key"]=k;
       const res=await fetch("/v1/messages",{method:"POST",headers,body:JSON.stringify({model:"blockus-local",max_tokens:700,stream:true,messages:history,metadata:{ui_mode:mode}})});
-      if(!res.ok||!res.body) throw new Error("Le serveur a répondu "+res.status+".");
+      if(!res.ok||!res.body){
+        let detail = "";
+        try {
+          const err = await res.clone().json();
+          detail = err?.error?.message ? " · " + err.error.message : "";
+        } catch(_) {}
+        throw new Error("Le serveur a répondu "+res.status+"."+detail);
+      }
       const reader=res.body.getReader(), dec=new TextDecoder(); let buffer="",out="";
       for(;;){
         const {value,done}=await reader.read(); if(done)break; buffer+=dec.decode(value,{stream:true}); let i;
