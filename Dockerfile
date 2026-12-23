@@ -1,4 +1,4 @@
-# Blockus — serveur IA 100 % local (sans API) pour Railway
+# Blockus — serveur IA 100 % local (sans API)
 FROM python:3.11-slim
 
 # Outils de compilation pour llama-cpp-python si aucun wheel précompilé
