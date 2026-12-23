@@ -6,9 +6,9 @@
   const qa = (s, r=document) => [...r.querySelectorAll(s)];
 
   function markActiveNav(){
-    const path = location.pathname.replace(/\\/+$/,"") || "/";
+    const path = location.pathname.replace(/\/+$/,"") || "/";
     qa(".nav-links a").forEach(a => {
-      const href = new URL(a.href, location.href).pathname.replace(/\\/+$/,"") || "/";
+      const href = new URL(a.href, location.href).pathname.replace(/\/+$/,"") || "/";
       a.classList.toggle("active", href === path || (href !== "/" && path.startsWith(href)));
     });
   }
