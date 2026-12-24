@@ -1,15 +1,30 @@
 #!/usr/bin/env python3
 """Regression tests for the fast usage-token path in serve_local.py."""
 
-import os
+import ast
 import pathlib
-import sys
-import types
 import unittest
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "training"))
+SERVE_LOCAL = ROOT / "training" / "serve_local.py"
+
+
+def load_usage_function():
+    source = SERVE_LOCAL.read_text(encoding="utf-8")
+    tree = ast.parse(source, filename=str(SERVE_LOCAL))
+    nodes = [
+        node for node in tree.body
+        if isinstance(node, (ast.Assign, ast.FunctionDef))
+        and (
+            (isinstance(node, ast.Assign)
+             and any(isinstance(t, ast.Name) and t.id == "EXACT_USAGE_TOKENS" for t in node.targets))
+            or (isinstance(node, ast.FunctionDef) and node.name == "_approx_input_tokens")
+        )
+    ]
+    namespace = {"os": __import__("os")}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(SERVE_LOCAL), "exec"), namespace)
+    return namespace["_approx_input_tokens"], namespace
 
 
 class FakeLlama:
@@ -21,36 +36,27 @@ class FakeLlama:
 
 
 class UsageTokenTests(unittest.TestCase):
-    def setUp(self):
-        # serve_local imports optional runtime modules at import time; provide
-        # tiny stubs so this unit test stays CPU-only and deterministic.
-        self._old = os.environ.get("BLOCKUS_EXACT_USAGE_TOKENS")
-        os.environ["BLOCKUS_EXACT_USAGE_TOKENS"] = "0"
-
-    def tearDown(self):
-        if self._old is None:
-            os.environ.pop("BLOCKUS_EXACT_USAGE_TOKENS", None)
-        else:
-            os.environ["BLOCKUS_EXACT_USAGE_TOKENS"] = self._old
-
     def test_fast_estimate_does_not_tokenize(self):
-        import serve_local
-
-        serve_local.EXACT_USAGE_TOKENS = False
-        serve_local.llm = FakeLlama()
+        function, namespace = load_usage_function()
+        namespace["EXACT_USAGE_TOKENS"] = False
+        fake = FakeLlama()
+        namespace["llm"] = fake
         FakeLlama.calls = 0
-        msgs = [{"role": "system", "content": "a" * 40}, {"role": "user", "content": "b" * 20}]
-        self.assertEqual(serve_local._approx_input_tokens(msgs), 15)
+        msgs = [
+            {"role": "system", "content": "a" * 40},
+            {"role": "user", "content": "b" * 20},
+        ]
+        self.assertEqual(function(msgs), 15)
         self.assertEqual(FakeLlama.calls, 0)
 
     def test_exact_mode_still_works(self):
-        import serve_local
-
-        serve_local.EXACT_USAGE_TOKENS = True
-        serve_local.llm = FakeLlama()
+        function, namespace = load_usage_function()
+        namespace["EXACT_USAGE_TOKENS"] = True
+        fake = FakeLlama()
+        namespace["llm"] = fake
         FakeLlama.calls = 0
         msgs = [{"role": "user", "content": "test"}]
-        self.assertEqual(serve_local._approx_input_tokens(msgs), 3)
+        self.assertEqual(function(msgs), 3)
         self.assertEqual(FakeLlama.calls, 1)
 
 
