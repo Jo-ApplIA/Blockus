@@ -577,13 +577,23 @@ def _sampling(body):
     )
 
 
+EXACT_USAGE_TOKENS = os.getenv("BLOCKUS_EXACT_USAGE_TOKENS", "0").strip() == "1"
+
+
 def _approx_input_tokens(msgs):
+    """Return a fast input-token estimate; exact llama.cpp counting is opt-in.
+
+    Usage metadata is informational and must not add a full tokenizer pass before
+    every generation. The exact mode remains available for benchmarks/debugging.
+    """
     try:
+        chars = sum(len(str(m.get("content", ""))) for m in msgs)
+        if not EXACT_USAGE_TOKENS:
+            return max(0, round(chars / 4))
         blob = "\n".join(m["content"] for m in msgs).encode("utf-8")
         return len(llm.tokenize(blob, add_bos=False, special=False))
     except Exception:
         return 0
-
 
 def _json_response(handler, status, obj):
     payload = json.dumps(obj, ensure_ascii=False).encode("utf-8")
