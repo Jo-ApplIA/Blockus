@@ -613,13 +613,17 @@ def _sse(handler, event, data):
         pass
 
 
+_SOURCE_LINE_RE = re.compile(r"^- (.+?) — (https?://\S+)$")
+_IMAGE_LINE_RE = re.compile(r"^- \[IMAGE(?: \d+)?\] (.+?) — (https?://\S+) — (https?://\S+)$")
+
+
 def _sources_web(resultats):
     """Extrait les sources web et leur attribue un numéro stable pour le tour courant."""
     sources = []
     vus = set()
     for resultat in resultats:
         for ligne in str(resultat).splitlines():
-            m = re.match(r"^- (.+?) — (https?://\S+)$", ligne.strip())
+            m = _SOURCE_LINE_RE.match(ligne.strip())
             if not m:
                 continue
             titre, url = m.group(1).strip(), m.group(2).strip()
@@ -636,7 +640,7 @@ def _images_web(resultats):
     vus = set()
     for resultat in resultats:
         for ligne in str(resultat).splitlines():
-            m = re.match(r"^- \[IMAGE(?: \d+)?\] (.+?) — (https?://\S+) — (https?://\S+)$", ligne.strip())
+            m = _IMAGE_LINE_RE.match(ligne.strip())
             if not m:
                 continue
             image_url, page_url = m.group(2).strip(), m.group(3).strip()
@@ -660,11 +664,11 @@ def _numeroter_resultats_web(resultats, sources, images):
     for resultat in resultats:
         lignes = []
         for ligne in str(resultat).splitlines():
-            m = re.match(r"^- (.+?) — (https?://\S+)$", ligne.strip())
+            m = _SOURCE_LINE_RE.match(ligne.strip())
             if m and m.group(2) in index:
                 lignes.append(f"- [SOURCE {index[m.group(2)]}] {m.group(1)} — {m.group(2)}")
                 continue
-            m = re.match(r"^- \[IMAGE(?: \d+)?\] (.+?) — (https?://\S+) — (https?://\S+)$", ligne.strip())
+            m = _IMAGE_LINE_RE.match(ligne.strip())
             if m and m.group(2) in image_index:
                 lignes.append(
                     f"- [IMAGE {image_index[m.group(2)]}] {m.group(1)} — {m.group(2)} — {m.group(3)}"
