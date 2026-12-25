@@ -32,6 +32,12 @@ import time
 
 TAG_RE = re.compile(r"<outil:([a-z_0-9]{1,30})(?::([^<>]{1,200}))?>")
 TAIL_PARTIELLE_RE = re.compile(r"<outil:[^<>]*$")
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_DDG_UDDG_RE = re.compile(r"[?&]uddg=([^&]+)")
+_WEB_QUERY_SPACE_RE = re.compile(r"\s+")
+_DDG_RESULT_RE = re.compile(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', re.S)
+_DDG_VQD_RE = re.compile(r'[\"\']vqd[\"\']\s*[:=]\s*[\"\']([^\"\']+)[\"\']')
+_DDG_VQD_QUERY_RE = re.compile(r'(?:[?&])?vqd=([^&\"\'\s]+)')
 
 TETE_BALISE = "<outil:"
 LONGUEUR_MAX_BALISE = 260
@@ -62,13 +68,13 @@ MESSAGE_WEB_HORS_LIGNE = (
 
 def _nettoyer_html(morceau):
     """Retire les balises HTML et décode les entités (&amp; → &)."""
-    texte = re.sub(r"<[^>]+>", "", morceau or "")
+    texte = _HTML_TAG_RE.sub("", morceau or "")
     return html.unescape(texte).strip()
 
 
 def _lien_reel(url):
     """DuckDuckGo renvoie des redirections /l/?uddg=... : on extrait l'URL réelle."""
-    m = re.search(r"[?&]uddg=([^&]+)", url or "")
+    m = _DDG_UDDG_RE.search(url or "")
     if m:
         return urllib.parse.unquote(m.group(1))
     return url or ""
@@ -77,7 +83,7 @@ def _lien_reel(url):
 def _recherche_web(requete):
     """Recherche web GRATUITE, sans clé API et sans base de données (DuckDuckGo).
     Retourne quelques résultats « titre — URL », jamais une page entière."""
-    q = re.sub(r"\s+", " ", (requete or "").strip())[:200]
+    q = _WEB_QUERY_SPACE_RE.sub(" ", (requete or "").strip())[:200]
     if not q:
         return "erreur : requête de recherche vide"
     if os.getenv("BLOCKUS_WEB", "1") == "0":
@@ -94,7 +100,7 @@ def _recherche_web(requete):
         print("[agent] web indisponible :", type(e).__name__, flush=True)
         return MESSAGE_WEB_HORS_LIGNE
     resultats = []
-    for m in re.finditer(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', page, re.S):
+    for m in _DDG_RESULT_RE.finditer(page):
         titre = _nettoyer_html(m.group(2))
         lien = _lien_reel(m.group(1))
         if titre and lien.startswith("http"):
@@ -129,7 +135,7 @@ def _images_depuis_json(payload):
 
 def _recherche_images(requete):
     """Recherche d'images gratuite via DuckDuckGo Images, réservée à la bêta."""
-    q = re.sub(r'\s+', ' ', (requete or '').strip())[:200]
+    q = _WEB_QUERY_SPACE_RE.sub(' ', (requete or '').strip())[:200]
     if not q:
         return 'erreur : requête d’images vide'
     if not IMAGE_SEARCH_ENABLED:
@@ -142,9 +148,9 @@ def _recherche_images(requete):
         req = urllib.request.Request(page_url, headers={'User-Agent': AGENT_WEB})
         with urllib.request.urlopen(req, timeout=DELAI_WEB) as reponse:
             page = reponse.read().decode('utf-8', 'replace')
-        vqd_match = re.search(r'[\"\']vqd[\"\']\s*[:=]\s*[\"\']([^\"\']+)[\"\']', page)
+        vqd_match = _DDG_VQD_RE.search(page)
         if not vqd_match:
-            vqd_match = re.search(r'(?:[?&])?vqd=([^&\"\'\s]+)', page)
+            vqd_match = _DDG_VQD_QUERY_RE.search(page)
         if not vqd_match:
             return 'erreur : moteur d’images indisponible (jeton absent)'
         api_url = ('https://duckduckgo.com/i.js?l=fr-fr&o=json&q=' + urllib.parse.quote(q)

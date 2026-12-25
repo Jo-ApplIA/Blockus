@@ -190,8 +190,14 @@ def test_regle_agent_cite_six_outils():
 
 
 def test_web_query_normalization():
-    import agent
-    assert agent.re.sub(r"\s+", " ", "  bonjour   monde  ".strip()) == "bonjour monde"
+    assert agent._WEB_QUERY_SPACE_RE.sub(" ", "  bonjour   monde  ".strip()) == "bonjour monde"
+
+
+def test_web_parser_patterns_are_precompiled():
+    assert hasattr(agent, "_DDG_RESULT_RE")
+    assert hasattr(agent, "_DDG_UDDG_RE")
+    assert hasattr(agent, "_DDG_VQD_RE")
+    assert hasattr(agent, "_HTML_TAG_RE")
 
 
 # ── coaching devoirs ────────────────────────────────────────────────────────
