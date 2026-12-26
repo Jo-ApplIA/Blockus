@@ -54,3 +54,20 @@ def test_selection_normalise_les_accents_et_priorise_les_specialistes():
 def test_keyword_table_is_pre_normalized():
     assert agent_pool._NORMALIZED_KEYWORDS["calcul"][0] == "calcul"
     assert agent_pool._NORMALIZED_KEYWORDS["web"][0] == "actualite"
+
+
+def test_selection_cache_reuses_identical_tasks():
+    agent_pool.clear_selection_cache()
+    before = agent_pool.selection_cache_info()
+    first = agent_pool.select_agents("donne-moi la date")
+    middle = agent_pool.selection_cache_info()
+    second = agent_pool.select_agents("donne-moi la date")
+    after = agent_pool.selection_cache_info()
+
+    assert first == second
+    assert middle.misses == before.misses + 1
+    assert after.hits == middle.hits + 1
+
+
+def test_selection_cache_is_bounded():
+    assert agent_pool.selection_cache_info().maxsize == agent_pool.SELECTION_CACHE_SIZE
