@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 import hashlib
 import re
 import unicodedata
 
 VIRTUAL_AGENT_COUNT = 1_000_000
 MAX_TEAM_SIZE = 8
+SELECTION_CACHE_SIZE = 256
 
 @dataclass(frozen=True)
 class AgentSpec:
@@ -116,9 +118,8 @@ def materialize(agent_id_or_key: str) -> dict:
         "category": spec.category,
     }
 
-def select_agents(task: str, max_agents: int = 6) -> list[dict]:
-    max_agents = max(1, min(MAX_TEAM_SIZE, int(max_agents)))
-    normalized = _normaliser_tache(task)
+@lru_cache(maxsize=SELECTION_CACHE_SIZE)
+def _select_agent_keys(normalized: str, max_agents: int) -> tuple[str, ...]:
     ranked: list[tuple[int, int, AgentSpec]] = []
 
     for order, spec in enumerate(FAMILIES):
@@ -135,7 +136,24 @@ def select_agents(task: str, max_agents: int = 6) -> list[dict]:
         ranked = [(1, 0, FAMILIES[0]), (1, 13, FAMILIES[13]), (1, 14, FAMILIES[14])]
 
     ranked.sort(key=lambda item: (-item[0], item[1]))
-    return [materialize(spec.key) for _score, _order, spec in ranked[:max_agents]]
+    return tuple(spec.key for _score, _order, spec in ranked[:max_agents])
+
+
+def select_agents(task: str, max_agents: int = 6) -> list[dict]:
+    max_agents = max(1, min(MAX_TEAM_SIZE, int(max_agents)))
+    normalized = _normaliser_tache(task)
+    keys = _select_agent_keys(normalized, max_agents)
+    return [materialize(key) for key in keys]
+
+
+def selection_cache_info():
+    """Expose uniquement des statistiques du cache, sans sa structure interne."""
+    return _select_agent_keys.cache_info()
+
+
+def clear_selection_cache():
+    """Vide le cache après un changement de règles de sélection en développement."""
+    _select_agent_keys.cache_clear()
 
 def population_info() -> dict:
     return {
