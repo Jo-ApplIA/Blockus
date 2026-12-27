@@ -65,6 +65,8 @@ on:
       - training/test_browser_agent.py
       - training/browser_agent.py
       - training/agent.py
+      - training/agent_pool.py
+      - training/test_agent_pool.py
       - training/garde_securite.py
       - training/fiches.py
       - data/fiches.json
