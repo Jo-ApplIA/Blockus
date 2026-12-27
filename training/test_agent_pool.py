@@ -71,3 +71,13 @@ def test_selection_cache_reuses_identical_tasks():
 
 def test_selection_cache_is_bounded():
     assert agent_pool.selection_cache_info().maxsize == agent_pool.SELECTION_CACHE_SIZE
+
+def test_spec_lookup_preserves_existing_mapping():
+    assert agent_pool.spec_for("calcul").label == "Calcul"
+    assert agent_pool.spec_for("agent-000123") == agent_pool.FAMILIES[123 % len(agent_pool.FAMILIES)]
+
+
+def test_agent_id_and_whitespace_parsers_are_precompiled():
+    assert agent_pool._AGENT_ID_RE.fullmatch("agent-000123")
+    assert agent_pool._NORMALIZE_WS_RE.sub(" ", "a   b") == "a b"
+
