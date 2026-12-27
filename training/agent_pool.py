@@ -71,7 +71,7 @@ _KEYWORDS = {
 
 _FAMILY_BY_KEY = {spec.key: spec for spec in FAMILIES}
 _AGENT_ID_RE = re.compile(r"agent-(\d{6})")
-_NORMALIZE_WS_RE = re.compile(r"\\s+")
+_NORMALIZE_WS_RE = re.compile(r"\s+")
 
 def _normaliser_tache(task: str) -> str:
     texte = unicodedata.normalize("NFD", str(task or "").lower())
