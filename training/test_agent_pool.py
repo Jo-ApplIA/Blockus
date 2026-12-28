@@ -81,3 +81,9 @@ def test_agent_id_and_whitespace_parsers_are_precompiled():
     assert agent_pool._AGENT_ID_RE.fullmatch("agent-000123")
     assert agent_pool._NORMALIZE_WS_RE.sub(" ", "a   b") == "a b"
 
+
+
+def test_direct_family_lookup_and_precompiled_agent_id_parser():
+    assert agent_pool.spec_for("calcul") is agent_pool._FAMILY_BY_KEY["calcul"]
+    assert agent_pool.spec_for("agent-000123") is agent_pool.FAMILIES[123 % len(agent_pool.FAMILIES)]
+    assert agent_pool.materialize("agent-000123")["id"] == "agent-000123"
