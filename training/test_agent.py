@@ -245,3 +245,25 @@ def test_images_depuis_json_normalise_les_resultats():
 def test_recherche_images_publique_est_exposee_dans_la_regle(monkeypatch):
     monkeypatch.setattr(agent, 'IMAGE_SEARCH_ENABLED', True)
     assert '<outil:image: requête>' in agent.regle_agent()
+
+
+def test_web_parser_keep_titles_urls_and_snippets():
+    page = '''
+    <a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Factualite">Actualité &amp; sources</a>
+    <a class="result__snippet">Un extrait utile pour vérifier le fait.</a>
+    '''
+    results = agent._parser_resultats_web(page)
+    assert len(results) == 1
+    assert results[0].startswith('- Actualité & sources — https://example.com/actualite')
+    assert 'Extrait : Un extrait utile pour vérifier le fait.' in results[0]
+
+
+def test_web_parser_limits_results_and_ignores_invalid_links():
+    page = ''.join(
+        f'<a class="result__a" href="https://example.com/{index}">Résultat {index}</a>'
+        for index in range(agent.MAX_WEB_RESULTATS + 2)
+    )
+    page += '<a class="result__a" href="javascript:alert(1)">Invalide</a>'
+    results = agent._parser_resultats_web(page)
+    assert len(results) == agent.MAX_WEB_RESULTATS
+    assert all('javascript:' not in result for result in results)

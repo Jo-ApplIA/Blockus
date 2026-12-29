@@ -33,6 +33,11 @@ Entraînement et évaluation : voir [docs/ENTRAINEMENT_INTELLIGENCE_V2.md](docs/
 - `/api/chat` pour l'ancienne API
 - `/health` pour la supervision
 
+Pour les faits, maths et code, `training/verification.py` ajoute une boucle bornée
+**Blockus Répondant → Blockus Vérificateur → correction**, avec recherche web en amont lorsque
+c'est utile. Les deux rôles partagent le modèle local ; aucun dataset n'est écrit pendant cette
+boucle. Voir [docs/RECHERCHE_WEB_ET_DONNEES.md](docs/RECHERCHE_WEB_ET_DONNEES.md).
+
 Les fonctions bêta sont isolées derrière les flags existants et restent publiables ensuite via le panneau d'administration **Merge Push**.
 
 ## Windows

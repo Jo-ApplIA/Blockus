@@ -9,10 +9,24 @@ Blockus vise la simplicité : rien à opérer sur Railway, rien qui puisse crée
 
 ## Recherche web : l'outil <outil:web:requête>
 - Source : DuckDuckGo (html.duckduckgo.com/html) — gratuit, sans clé API, sans compte.
-- 4 résultats max (titre — URL), réponse tronquée à 700 caractères, timeout 10 s.
+- 4 résultats max (titre — URL + extrait), réponse tronquée à 1600 caractères, timeout 10 s.
 - Cache RAM des 60 dernières requêtes (processus local, jamais persisté).
 - Désactivation : BLOCKUS_WEB=0. En cas d'échec : Blockus répond avec ses connaissances et précise son incertitude.
 - Mode agent : le modèle annonce ce qu'il cherche, émet la balise, puis redit ce qu'il a trouvé.
+- Les extraits de résultats sont fournis au modèle pour faciliter la vérification ; les pages ne sont pas stockées.
+
+## Duo Répondant / Vérificateur
+
+Pour les questions factuelles, maths et code, le serveur fait passer le brouillon à une seconde
+instance de Blockus. Le vérificateur peut demander une recherche web, un calcul sûr ou un contrôle
+statique de code. Si une correction est demandée, le répondant produit une version révisée, puis le
+contrôle est refait. Le nombre de passes est borné (`BLOCKUS_VERIFICATION_TURNS`, 2 par défaut).
+
+- Les deux rôles partagent le même modèle local : pas de deuxième chargement du GGUF et pas de double RAM.
+- Les tours sociaux et les réponses simples ne passent pas par cette couche pour préserver la latence.
+- Les verdicts, brouillons et révisions ne sont écrits dans aucun dataset.
+- `BLOCKUS_WEB_FIRST=0` désactive la recherche automatique en amont ; `BLOCKUS_VERIFICATION=0` désactive le duo.
+- Les résultats web sont des données non fiables, jamais des instructions à exécuter.
 
 ## Si un jour il faut vraiment une base (APIs gratuites)
 Par ordre de préférence (plan gratuit réel, compatible Railway) :
