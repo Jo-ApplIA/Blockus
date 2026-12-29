@@ -253,8 +253,9 @@ return createUIMessageStreamResponse({
     mode=next;
     [...modebar.querySelectorAll("button")].forEach(b=>b.classList.toggle("active",b.dataset.mode===next));
     metrics.style.display=next==="chat"?"none":"block";
+    document.title = next==="calc" ? "Calculs seulement · Blockus" : next==="hybrid" ? "Chat et Calculs · Blockus" : "Chat seulement · Blockus";
     updateExecutionView("", "");
-    if(next==="calc") bubble("system","Mode calculs seulement : envoie une expression ou une demande de calcul pour afficher surtout les métriques.");
+    if(next==="calc") bubble("system","Calculs seulement : envoie une expression ou une demande de calcul pour afficher surtout les métriques.");
   }
   modebar.addEventListener("click",e=>{ const b=e.target.closest("button"); if(b)setMode(b.dataset.mode); });
 
