@@ -122,3 +122,14 @@ input,textarea,select{width:100%;min-height:46px;padding:11px 14px;border-radius
 .web-image-card figcaption{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:7px;color:var(--muted);font-size:.78rem}
 .web-image-card figcaption a{color:var(--accent2);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:700px){.answer-content{line-height:1.65}.web-image{max-height:280px}.clipboard-actions{gap:6px}.copy-action{font-size:.74rem}}
+
+/* Observabilité calculs : exécution sûre + code d'intégration */
+.execution-card{margin-top:16px;padding:15px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.025)}
+.execution-head,.code-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.execution-head span{font-size:.72rem;color:var(--accent)}
+.execution-steps{margin:.4em 0 1.1em;padding-left:1.35em;color:#aeb9c7;font-size:.8rem}
+.execution-steps li+li{margin-top:.35em}
+.code-head{padding-top:10px;border-top:1px solid var(--line)}
+.execution-code{margin:0;max-height:300px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:12px;background:#070a0f;font-size:.68rem;line-height:1.55}
+.execution-code code{padding:0;background:transparent;color:#dbe8f3;white-space:pre}
+@media(max-width:1000px){.execution-code{max-height:260px}}
