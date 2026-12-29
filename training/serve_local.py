@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 # serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.7 « agentique » + coaching devoirs + anti-triche GitHub + assistant IA + web + mémoire.
 #
+# Nouveautés v2.8 (2026-12-29) — OPTIMISATION vitesse + intelligence :
+#   - Fast path « tours sociaux » (salut, merci…) : ni routeur Intelligence,
+#     ni fiches, ni anti-triche GitHub (appel réseau évité) → 1er token plus
+#     rapide et réponses plus courtes sur les petits messages.
+#   - min_p 0.05 (échantillonnage plus propre) et n_batch 768 (préfill plus rapide).
+#   - Pages web servies depuis la RAM avec ETag/304 + gzip → chargements
+#     nettement plus rapides sur mobile (Edge Android).
+#   - Compteurs de performance exposés dans /health (requêtes, erreurs, tok/s, TTFT).
+#
 # Nouveautés v2 (2026-11-13) :
 #   - API compatible Anthropic : POST /v1/messages (JSON ou stream SSE) — l'appli
 #     Appl'IA peut donc parler au modèle local via BLOCKUS_BASE_URL.
@@ -62,6 +71,8 @@
 #             (training/memoire.py ; BLOCKUS_MEMOIRE_PATH=… pour déplacer le
 #             JSONL, ex. /data/memoire_local.jsonl sur un volume Railway).
 
+import gzip
+import hashlib
 import hmac
 import ipaddress
 import json
@@ -199,7 +210,8 @@ MEMORY_RULE = (
 CONCISION_RULE = (
     "\n\n─── Style de réponse ───\n"
     "Va droit au but : réponses courtes, claires et structurées. "
-    "Développe seulement si l'élève le demande ou si la question l'exige."
+    "Développe seulement si l'élève le demande ou si la question l'exige. "
+    "Réponds dans la langue du message de l'élève (français par défaut)."
 )
 
 RESPONSE_FORMAT_GUIDE = (
@@ -343,6 +355,29 @@ def _text_of(content):
 MAX_MESSAGE_CHARS = 10000
 MAX_CONTEXT_CHARS = max(6000, min(16000, N_CTX * 3))
 
+_SOCIAL_RE = re.compile(r"[\W_]+", re.UNICODE)
+_SOCIAL_TOURS = frozenset(
+    _SOCIAL_RE.sub(" ", t).strip()
+    for t in (
+        "salut", "coucou", "bonjour", "bonsoir", "hello", "hi", "hey", "yo", "wesh",
+        "merci", "merci beaucoup", "merci bcp", "ok", "ok parfait", "d'accord", "dac",
+        "ça va", "ca va", "cv", "bye", "au revoir", "à plus", "a plus", "mdr", "ptdr",
+        "lol", "super", "génial", "genial", "cool", "top", "nickel", "parfait", "oui",
+        "non", "de rien", "pas de souci", "je vois", "compris", "bien reçu", "bien recu",
+        "gg", "trop bien", "trop cool",
+    )
+)
+
+
+def _tour_social(texte):
+    """True si le message est purement social (salutation, remerciement) :
+    inutile d'injecter le routeur Intelligence, les fiches ou l'anti-triche —
+    la réponse part plus vite et reste plus courte."""
+    normalise = _SOCIAL_RE.sub(" ", str(texte or "")).strip().lower()
+    if not normalise or len(normalise) > 40:
+        return False
+    return normalise in _SOCIAL_TOURS
+
 
 def _couper_texte(texte, limite):
     texte = str(texte or "")
@@ -403,7 +438,11 @@ def _build_messages(body):
     msgs = _limiter_contexte(msgs)
     original_user_text = msgs[-1]["content"] if msgs and msgs[-1]["role"] == "user" else ""
     msgs = _garde(msgs)
-    if INTELLIGENCE_ON and intelligence_enabled(BETA_MODE) and msgs and msgs[-1]["role"] == "user":
+    if (
+        INTELLIGENCE_ON and intelligence_enabled(BETA_MODE)
+        and msgs and msgs[-1]["role"] == "user"
+        and not _tour_social(msgs[-1]["content"])
+    ):
         # Inject the adaptive rule at the end of the user turn so the stable
         # system prefix remains cache-friendly for llama.cpp.
         try:
@@ -473,10 +512,11 @@ def _garde(msgs):
     last = next((m["content"] for m in reversed(msgs) if m["role"] == "user"), "")
     lang = "en" if re.search(r"\b(the|my|you|what|how|help|can|i'm|is)\b", last.lower()) and not re.search(r"[éèàçù]", last) else "fr"
     extra = consigne(last, lang)
+    social = _tour_social(last)
     if extra:
         print(f"[garde] {detecter(last)}", flush=True)
         msgs[0] = {"role": "system", "content": msgs[0]["content"] + extra}
-    elif FICHES_ON and msgs[-1]["role"] == "user":
+    elif FICHES_ON and not social and msgs[-1]["role"] == "user":
         # Fiches de cours : ajoutées à la FIN (dernier message) pour garder le
         # début du prompt identique d'un tour à l'autre (cache KV réutilisé).
         try:
@@ -498,7 +538,7 @@ def _garde(msgs):
         if exo:
             print("[exo] mode accompagnement strict — réponse finale réservée à l'élève", flush=True)
             msgs[-1] = {"role": "user", "content": msgs[-1]["content"] + exo}
-        if homework_mode:
+        if homework_mode and not social:
             anti = contexte_antitriche(last)
             if anti:
                 print("[antitriche] vérification GitHub appliquée au devoir", flush=True)
@@ -568,10 +608,15 @@ def _sampling(body):
         max_tokens = int(body.get("max_tokens") or s["max_tokens"])
     except (TypeError, ValueError):
         max_tokens = s["max_tokens"]
+    try:
+        min_p = float(body.get("min_p", s.get("min_p", 0.05)))
+    except (TypeError, ValueError):
+        min_p = s.get("min_p", 0.05)
     return dict(
         temperature=max(0.0, min(2.0, temperature)),
         top_p=max(0.05, min(1.0, top_p)),
         top_k=max(0, min(200, top_k)),
+        min_p=max(0.0, min(1.0, min_p)),
         repeat_penalty=s.get("repeat_penalty", 1.1),
         max_tokens=max(16, min(MAX_OUTPUT_TOKENS, max_tokens)),
     )
@@ -596,6 +641,8 @@ def _approx_input_tokens(msgs):
         return 0
 
 def _json_response(handler, status, obj):
+    if status >= 400:
+        _stat("erreurs")
     payload = json.dumps(obj, ensure_ascii=False).encode("utf-8")
     handler.send_response(status)
     handler.send_header("Content-Type", "application/json")
@@ -800,6 +847,9 @@ def _handle_v1_messages(handler, body):
                 _sse(handler, "message_stop", {"type": "message_stop"})
                 dt = time.time() - t0
                 tps = round(out_tokens / dt, 2) if dt > 0 else 0
+                _stat("dernier_tok_s", tps)
+                if _ttft[0] is not None:
+                    _stat("dernier_ttft_s", round(_ttft[0], 2))
                 print(f"[v1/messages stream] {dt:.1f}s — ~{out_tokens} tokens ({tps} tok/s, {n_in} in, 1er token {_ttft[0] if _ttft[0] is not None else -1:.1f}s)", flush=True)
             except (BrokenPipeError, ConnectionResetError):
                 print("[v1/messages stream] client parti avant la fin", flush=True)
@@ -817,7 +867,10 @@ def _handle_v1_messages(handler, body):
                 "stop_sequence": None,
                 "usage": usage_tokens,
             })
-            print(f"[v1/messages] {time.time() - t0:.1f}s ({n_in} in, ~{out_tokens} out)", flush=True)
+            dt = time.time() - t0
+            tps = round(out_tokens / dt, 2) if dt > 0 else 0
+            _stat("dernier_tok_s", tps)
+            print(f"[v1/messages] {dt:.1f}s ({n_in} in, ~{out_tokens} out, {tps} tok/s)", flush=True)
 
 
 def _handle_api_chat(handler, body):
@@ -928,9 +981,70 @@ def _handle_api_media(handler, body):
     handler.end_headers()
     handler.wfile.write(payload)
 
+_STATIQUE = {}
+_STATIQUE_VERROU = threading.Lock()
+_STATS = {"requetes": 0, "erreurs": 0, "dernier_tok_s": 0.0, "dernier_ttft_s": 0.0}
+_STATS_VERROU = threading.Lock()
+
+
+def _fichier_statique(filename, ctype):
+    """Charge une ressource web une seule fois en RAM : aucune lecture disque par requête."""
+    with _STATIQUE_VERROU:
+        entree = _STATIQUE.get(filename)
+    if entree is not None:
+        return entree
+    try:
+        data = (ROOT / "web" / filename).read_bytes()
+    except OSError:
+        return None
+    entree = (data, '"' + hashlib.sha1(data).hexdigest()[:16] + '"', ctype)
+    with _STATIQUE_VERROU:
+        _STATIQUE[filename] = entree
+    return entree
+
+
+def _envoyer_statique(handler, entree):
+    """Envoie une ressource statique : 304 si ETag inchangé, gzip si accepté (mobile plus rapide)."""
+    if entree is None:
+        return False
+    data, etag, ctype = entree
+    if (handler.headers.get("If-None-Match") or "").strip() == etag:
+        handler.send_response(304)
+        handler.send_header("ETag", etag)
+        handler.end_headers()
+        return True
+    body = data
+    if "gzip" in (handler.headers.get("Accept-Encoding") or "").lower() and len(data) >= 1024:
+        body = gzip.compress(data, 6)
+    handler.send_response(200)
+    handler.send_header("Content-Type", ctype)
+    handler.send_header("Content-Length", str(len(body)))
+    handler.send_header("ETag", etag)
+    handler.send_header("Vary", "Accept-Encoding")
+    handler.send_header("Cache-Control", "no-cache")
+    if body is not data:
+        handler.send_header("Content-Encoding", "gzip")
+    handler.end_headers()
+    handler.wfile.write(body)
+    return True
+
+
+def _stat(nom, valeur=None):
+    """Met à jour un compteur de performance (jamais d'exception vers l'appelant)."""
+    with _STATS_VERROU:
+        if valeur is None:
+            _STATS[nom] = _STATS.get(nom, 0) + 1
+        else:
+            _STATS[nom] = valeur
+
+
+def _stats_snapshot():
+    with _STATS_VERROU:
+        return dict(_STATS)
+
 
 class H(BaseHTTPRequestHandler):
-    server_version = "Blockus/2.5"
+    server_version = "Blockus/2.8"
 
     def _auth_ok(self):
         if not AUTH_TOKEN:
@@ -958,6 +1072,7 @@ class H(BaseHTTPRequestHandler):
                 "user_style_adaptation": bool(user_style_enabled(BETA_MODE)),
                 "agent_population": population_info() if BETA_MODE else {"enabled": False},
                 "error": _load_error,
+                "stats": _stats_snapshot(),
             })
             return
 
@@ -975,17 +1090,9 @@ class H(BaseHTTPRequestHandler):
             page = "admin.html"
 
         if page:
-            try:
-                html = (ROOT / "web" / page).read_bytes()
-            except OSError:
-                _json_response(self, 404, {"error": f"web/{page} absent."})
+            if _envoyer_statique(self, _fichier_statique(page, "text/html; charset=utf-8")):
                 return
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(html)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(html)
+            _json_response(self, 404, {"error": f"web/{page} absent."})
             return
 
         assets = {
@@ -995,17 +1102,9 @@ class H(BaseHTTPRequestHandler):
         asset = assets.get(clean)
         if asset:
             ctype, filename = asset
-            try:
-                data = (ROOT / "web" / filename).read_bytes()
-            except OSError:
-                _json_response(self, 404, {"error": f"web/{filename} absent."})
+            if _envoyer_statique(self, _fichier_statique(filename, ctype)):
                 return
-            self.send_response(200)
-            self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(data)
+            _json_response(self, 404, {"error": f"web/{filename} absent."})
             return
 
         _json_response(self, 404, {"error": "Route inconnue."})
@@ -1030,6 +1129,7 @@ class H(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             _json_response(self, 400, {"error": "Le corps JSON doit être un objet."})
             return
+        _stat("requetes")
         if self.path == "/v1/messages":
             _handle_v1_messages(self, body)
         elif self.path == "/api/chat":
@@ -1050,5 +1150,5 @@ class BlockusHTTPServer(ThreadingHTTPServer):
 
 if __name__ == "__main__":
     port = _env_int("PORT", 8080, 1, 65535)
-    print(f"Blockus v2.5 (local, sans clé API, agentique, persona + web + mémoire) prêt sur http://0.0.0.0:{port} — /v1/messages, /api/chat, /health", flush=True)
+    print(f"Blockus v2.8 (local, sans clé API, agentique, persona + web + mémoire, fast path social) prêt sur http://0.0.0.0:{port} — /v1/messages, /api/chat, /health", flush=True)
     BlockusHTTPServer(("0.0.0.0", port), H).serve_forever()
