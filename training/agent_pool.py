@@ -76,7 +76,7 @@ _NORMALIZE_WS_RE = re.compile(r"\s+")
 def _normaliser_tache(task: str) -> str:
     texte = unicodedata.normalize("NFD", str(task or "").lower())
     texte = "".join(c for c in texte if not unicodedata.combining(c))
-    return re.sub(r"\s+", " ", texte).strip()
+    return _NORMALIZE_WS_RE.sub(" ", texte).strip()
 
 # Normalize the immutable keyword table once at import time. Selection is a hot
 # path and does not need to redo Unicode normalization for every candidate.
@@ -98,17 +98,17 @@ def spec_for(agent_id_or_key: str) -> AgentSpec:
     value = (agent_id_or_key or "").strip().lower()
     if not value:
         return FAMILIES[0]
-    for spec in FAMILIES:
-        if value == spec.key:
-            return spec
-    m = re.fullmatch(r"agent-(\d{6})", value)
+    direct = _FAMILY_BY_KEY.get(value)
+    if direct is not None:
+        return direct
+    m = _AGENT_ID_RE.fullmatch(value)
     if m:
         return FAMILIES[int(m.group(1)) % len(FAMILIES)]
     return FAMILIES[_index_for_key(value) % len(FAMILIES)]
 
 def materialize(agent_id_or_key: str) -> dict:
     value = (agent_id_or_key or "").strip().lower() or "general"
-    if re.fullmatch(r"agent-\d{6}", value):
+    if _AGENT_ID_RE.fullmatch(value):
         agent_id = value
         spec = spec_for(value)
     else:
