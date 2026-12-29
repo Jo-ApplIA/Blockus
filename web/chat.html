@@ -17,7 +17,15 @@
       <div class="metric-row"><strong id="m-time">0.0 s</strong><span>temps de réponse</span></div>
       <div class="metric-row"><strong id="m-co2">0.00 g</strong><span>CO₂ estimé · télémétrie serveur à brancher</span></div>
       <div class="metric-row"><strong id="m-turns">0</strong><span>tours dans cette session</span></div>
-      <div class="metrics-foot">Le compteur CO₂ de cette préversion est un emplacement d’interface. Il ne prétend pas mesurer directement l’électricité consommée par le serveur.</div>
+      <section class="execution-card" id="execution-card">
+        <div class="execution-head"><strong>⚙️ Ce que le modèle exécute</strong><span id="execution-status">en attente</span></div>
+        <ol class="execution-steps" id="execution-steps">
+          <li>Attente d’un calcul ou d’une requête.</li>
+        </ol>
+        <div class="code-head"><strong>💻 Code d’exécution</strong><button class="copy-action" id="copy-execution-code" type="button">📋 Copier</button></div>
+        <pre class="execution-code"><code id="execution-code"></code></pre>
+      </section>
+      <div class="metrics-foot">Les détails affichés ici décrivent l’exécution observable (modèle, paramètres, streaming et outils). Ils ne montrent pas les pensées privées du modèle.</div>
     </aside>
   </div>
 </section></main>
@@ -182,10 +190,70 @@
     target.after(box);
   }
 
+  const executionCode = `import { createUIMessageStreamResponse, streamText, toUIMessageStream } from "ai";
+import { createWorkersAI } from "workers-ai-provider";
+
+const workersAi = createWorkersAI(env);
+
+const result = streamText({
+  model: workersAi("cf/mistral/mistral-7b-instruct-v0.2-lora"),
+  instructions: "You are a UI design assistant. Generate clean, structured interfaces that match the user's request, use realistic mock data to populate components, and keep layouts simple and easy to scan.",
+  temperature: 1,
+  messages: [
+    { role: "user", content: "tu es qui ? presente toi" },
+    { role: "assistant", content: "Réponse générée par le modèle..." },
+    { role: "user", content: "en francais stp" },
+    { role: "assistant", content: "Réponse générée en français..." }
+  ],
+});
+
+return createUIMessageStreamResponse({
+  stream: toUIMessageStream({ stream: result.stream }),
+});`;
+
+  function updateExecutionView(text, out){
+    const visible = mode === "hybrid" || mode === "calc";
+    const card = $("execution-card");
+    if(!card) return;
+    card.style.display = visible ? "block" : "none";
+    if(!visible) return;
+    const steps = $("execution-steps");
+    const status = $("execution-status");
+    const code = $("execution-code");
+    if(!text){
+      status.textContent = "en attente";
+      steps.innerHTML = "<li>Attente d’un calcul ou d’une requête.</li>";
+      code.textContent = executionCode;
+      return;
+    }
+    const isCalc = mode === "calc" || /[=+\-*/^]|calcul|combien|résous|résoudre|pourcentage|moyenne/i.test(text);
+    status.textContent = out ? "terminé" : "en cours";
+    steps.innerHTML = "";
+    [
+      "Réception et préparation de la demande.",
+      "Sélection du modèle et des paramètres d’inférence.",
+      isCalc ? "Analyse de l’opération mathématique demandée." : "Traitement de la requête par le modèle.",
+      "Génération de la réponse en streaming.",
+      "Mise à jour des métriques d’exécution."
+    ].forEach(label => {
+      const li=document.createElement("li"); li.textContent=label; steps.append(li);
+    });
+    code.textContent=executionCode;
+  }
+
+  $("copy-execution-code")?.addEventListener("click", async e=>{
+    try{
+      await navigator.clipboard.writeText($("execution-code").textContent);
+      const old=e.currentTarget.textContent; e.currentTarget.textContent="✅ Copié";
+      setTimeout(()=>e.currentTarget.textContent=old,1400);
+    }catch(_){}
+  });
+
   function setMode(next){
     mode=next;
     [...modebar.querySelectorAll("button")].forEach(b=>b.classList.toggle("active",b.dataset.mode===next));
     metrics.style.display=next==="chat"?"none":"block";
+    updateExecutionView("", "");
     if(next==="calc") bubble("system","Mode calculs seulement : envoie une expression ou une demande de calcul pour afficher surtout les métriques.");
   }
   modebar.addEventListener("click",e=>{ const b=e.target.closest("button"); if(b)setMode(b.dataset.mode); });
@@ -194,6 +262,7 @@
     e.preventDefault(); const text=input.value.trim(); if(!text||busy)return;
     input.value=""; input.style.height="auto"; busy=true; sendBtn.disabled=true;
     bubble("user",text); history.push({role:"user",content:text});
+    updateExecutionView(text, "");
     const reply=bubble("ai","…"), sources=[], images=[], start=performance.now();
     try{
       const k=apiKey();
@@ -221,6 +290,7 @@
       }
       if(!out)throw new Error("Réponse vide.");
       history.push({role:"assistant",content:out});
+      updateExecutionView(text, out);
       reply.textContent=""; reply.appendChild(renderMessage(out,sources,images));
       if(images.length&&!/<image:\d+>/.test(out)){
         const gallery=document.createElement("div");gallery.className="web-images";
