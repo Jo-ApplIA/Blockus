@@ -100,7 +100,7 @@
     while(i<lines.length){
       const line=lines[i].trimEnd();
       if(!line.trim()){i++;continue;}
-      const fence=line.match(/^```([a-zA-Z0-9_+.-]*)\\s*$/);
+      const fence=line.match(/^```([a-zA-Z0-9_+.-]*)\s*$/);
       if(fence){
         const language=(fence[1]||"code").toLowerCase();
         const code=[];i++;
