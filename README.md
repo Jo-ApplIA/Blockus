@@ -1,6 +1,6 @@
 # Blockus 🤖
 
-Blockus est l'IA générale locale d'Appl'IA : chat, code, web, mémoire, outils et orchestration multi-agent.
+Blockus est l'IA générale locale de SYNORA par Jo/Joseph, **(sur https://jo-applia.github.io/)** : chat, code, web, mémoire, outils et orchestration multi-agent.
 
 ## Modèle
 
