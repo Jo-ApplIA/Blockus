@@ -1,6 +1,6 @@
 # Blockus 🤖
 
-Blockus est l'IA générale locale d'Appl'IA : chat, code, web, mémoire, outils et orchestration multi-agent.
+Blockus est l'IA générale locale de SYNORA par Jo/Joseph, **(sur https://jo-applia.github.io/)** : chat, code, web, mémoire, outils et orchestration multi-agent.
 
 ## Modèle
 
@@ -35,6 +35,21 @@ Entraînement et évaluation : voir [docs/ENTRAINEMENT_INTELLIGENCE_V2.md](docs/
 
 Les fonctions bêta sont isolées derrière les flags existants et restent publiables ensuite via le panneau d'administration **Merge Push**.
 
+## Déploiement Cloudflare Pages
+
+Le projet Cloudflare Pages **blockus** ([blockus.pages.dev](https://blockus.pages.dev)) est relié à ce dépôt GitHub :
+
+- chaque push sur `main` déclenche un déploiement de production automatique ;
+- le site statique est servi depuis `web/`, les fonctions depuis `functions/` ;
+- `/v1/messages` et `/api/media` proxifient vers le serveur Blockus local via le tunnel Cloudflare `blockus-server`.
+
+Variables d'environnement à définir dans Cloudflare Pages (production et preview) :
+
+- `BLOCKUS_BACKEND_URL` : URL publique du tunnel `blockus-server` ;
+- `BLOCKUS_BACKEND_TOKEN` : clé secrète vérifiée par le serveur local.
+
+Le site vitrine reste sur GitHub Pages ([jo-applia.github.io](https://jo-applia.github.io/)) : GitHub garde le code et la vitrine, Cloudflare sert l'application Blockus et son API.
+
 ## Windows
 
 `local/Blockus-Serveur.exe` peut faire tourner le modèle directement sur une machine Windows sans GPU.
@@ -53,6 +68,14 @@ La CI vérifie notamment que le runtime n'utilise plus `from_pretrained`, qu'auc
 ## Bêta
 
 Les fonctions expérimentales restent isolées dans les branches `beta/*` et ne sont publiées aux utilisateurs finaux qu'après validation via l'onglet « Merge Push ».
+
+## Documentation du projet
+
+- [`LEGAL.md`](LEGAL.md) — informations légales et licences
+- [`PRIVACY.md`](PRIVACY.md) — confidentialité et données
+- [`TERMS.md`](TERMS.md) — conditions d'utilisation
+- [`SECURITY.md`](SECURITY.md) — signalement des vulnérabilités
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — règles de contribution
 
 Voir aussi :
 - `modeles/README.md`
