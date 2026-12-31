@@ -165,6 +165,19 @@
       ],
       "note": "Persona « Assistant IA » (BLOCKUS_PERSONA=assistant) : Blockus est l'assistant IA général de Joseph et parle de tout sujet autorisé. Pour les devoirs, il applique la méthode Collégi'hein (il guide, jamais la réponse finale d'un coup). Le défaut est désormais assistant."
     },
+    "responderVerifier": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/verification.py",
+        "training/serve_local.py",
+        "training/test_verification.py",
+        "config/inference.json"
+      ],
+      "note": "Boucle bornée Répondant/Vérificateur avec recherche web et correction, sans dataset persistant pendant la vérification."
+    },
     "webSearchGratuite": {
       "enabled": true,
       "betaOnly": true,
@@ -369,6 +382,17 @@
         "web/ui.css"
       ],
       "note": "Recherche d'images web pour tous via <outil:image:requête>, affichage inline avec <image:N> et copie PNG des images depuis le chat."
+    },
+    "executionCodeInspector": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "web/chat.html",
+        "web/ui.css"
+      ],
+      "note": "Interface bêta : affiche les blocs de code réellement générés avec copier/télécharger et garde les détails d’exécution observables fermés par défaut."
     }
   }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.7 « agentique » + coaching devoirs + anti-triche GitHub + assistant IA + web + mémoire.
+# serve_local.py — serveur Blockus 100 % local (SANS API externe), v2.9 « duo vérificateur » + coaching devoirs + anti-triche GitHub + assistant IA + web + mémoire.
 #
 # Nouveautés v2.8 (2026-12-29) — OPTIMISATION vitesse + intelligence :
 #   - Fast path « tours sociaux » (salut, merci…) : ni routeur Intelligence,
@@ -97,6 +97,13 @@ from github_anticheat import contexte as contexte_antitriche  # noqa: E402
 from agent_pool import population_info  # noqa: E402
 import duo  # noqa: E402
 from intelligence import build_rule, enabled as intelligence_enabled  # noqa: E402
+from verification import (  # noqa: E402
+    refine_response,
+    revision_prompt,
+    should_search_web,
+    should_verify,
+    verifier_prompt,
+)
 from user_style import build_rule as build_user_style_rule, enabled as user_style_enabled  # noqa: E402
 import fiches  # noqa: E402  (fiches de cours : data/fiches.json)
 import memoire  # noqa: E402  (mémoire vectorielle locale : data/memoire_local.jsonl)
@@ -204,6 +211,21 @@ DUO_ROUNDS = _env_int("BLOCKUS_DUO_ROUNDS", 1, 0, duo.MAX_ROUNDS)
 DUO_DATASET = os.getenv(
     "BLOCKUS_DUO_DATASET", str(ROOT / "data" / "duo_verified_sft.jsonl")
 ).strip()
+_VERIFICATION_CONFIG = INFER.get("verification", {})
+VERIFICATION_ON = os.getenv(
+    "BLOCKUS_VERIFICATION",
+    "1" if _VERIFICATION_CONFIG.get("enabled", True) else "0",
+).strip() != "0"
+VERIFICATION_TURNS = _env_int(
+    "BLOCKUS_VERIFICATION_TURNS",
+    _VERIFICATION_CONFIG.get("max_passes", 2),
+    1,
+    3,
+)
+WEB_FIRST_ON = os.getenv(
+    "BLOCKUS_WEB_FIRST",
+    "1" if _VERIFICATION_CONFIG.get("web_first", True) else "0",
+).strip() != "0"
 
 MEMORY_RULE = (
     "\n\n─── Mémoire (outil save_memory) ───\n"
@@ -384,6 +406,21 @@ def _tour_social(texte):
     if not normalise or len(normalise) > 40:
         return False
     return normalise in _SOCIAL_TOURS
+
+
+def _latest_user_text(msgs):
+    return next(
+        (str(message.get("content") or "") for message in reversed(msgs)
+         if message.get("role") == "user"),
+        "",
+    )
+
+
+def _body_user_text(body):
+    for message in reversed(body.get("messages") or []):
+        if isinstance(message, dict) and message.get("role") == "user":
+            return _text_of(message.get("content"))
+    return ""
 
 
 def _couper_texte(texte, limite):
@@ -733,13 +770,134 @@ def _numeroter_resultats_web(resultats, sources, images):
     return out
 
 
-def _generer_avec_outils(msgs, s, sur_morceau=None, ed_cfg=None):
+def _fusionner_sources_et_images(nouvelles_sources, nouvelles_images, sources, images):
+    deja = {item["url"] for item in sources}
+    for source in nouvelles_sources:
+        if source["url"] not in deja:
+            source["id"] = len(sources) + 1
+            sources.append(source)
+            deja.add(source["url"])
+    deja_images = {item["image_url"] for item in images}
+    for image in nouvelles_images:
+        if image["image_url"] not in deja_images:
+            image["id"] = len(images) + 1
+            images.append(image)
+            deja_images.add(image["image_url"])
+
+
+def _enrichir_resultats(resultats, sources, images):
+    _fusionner_sources_et_images(_sources_web(resultats), _images_web(resultats), sources, images)
+    return _numeroter_resultats_web(resultats, sources, images)
+
+
+def _completion_hors_stream(msgs, s):
+    try:
+        out = llm.create_chat_completion(messages=_pour_modele(msgs), stream=False, **s)
+        texte = _text_of(out["choices"][0]["message"].get("content"))
+        usage = out.get("usage", {}) or {}
+        return texte, int(usage.get("completion_tokens", 0) or 0)
+    except Exception as exc:
+        print("[verification] génération indisponible :", type(exc).__name__, flush=True)
+        return "", 0
+
+
+def _outil_verification_autorise(nom, argument):
+    if nom in {"web", "calcul"}:
+        return True
+    return nom == "codecoach" and (argument == "verify" or argument.startswith("check "))
+
+
+def _demander_verdict(msgs, brouillon, s, ed_cfg, sources, images, notes):
+    verification_msgs = list(msgs)
+    if verification_msgs and verification_msgs[-1].get("role") == "assistant":
+        verification_msgs.append({"role": "user", "content": "Vérifie la réponse précédente."})
+    else:
+        verification_msgs.append({"role": "assistant", "content": brouillon})
+    verification_msgs.append({"role": "user", "content": verifier_prompt(notes)})
+    verifier_s = dict(s, temperature=0.0, max_tokens=min(256, s["max_tokens"]))
+    total = 0
+    brut = ""
+    for _ in range(2):
+        verification_msgs = _limiter_contexte(verification_msgs)
+        brut, tokens = _completion_hors_stream(verification_msgs, verifier_s)
+        total += tokens
+        if not brut:
+            return "", total
+        appels = [
+            (nom, argument) for nom, argument in analyser(brut)
+            if _outil_verification_autorise(nom, argument)
+        ]
+        if not appels:
+            return nettoyer(brut), total
+        nom, argument = appels[0]
+        print(f"[verification] outil {nom}({argument[:60]})", flush=True)
+        resultat = executer_outil(nom, argument, ed_cfg)
+        note = f"- {nom}({argument}) → {resultat}"
+        notes.append(note)
+        numbered = _enrichir_resultats([note], sources, images)
+        verification_msgs = verification_msgs + [
+            {"role": "assistant", "content": nettoyer(brut)},
+            {"role": "user", "content": (
+                "RÉSULTATS DE TES OUTILS (ils font autorité, ne les invente pas) :\n"
+                + "\n".join(numbered)
+                + "\n\nRedonne maintenant uniquement le verdict demandé."
+            )},
+        ]
+    return nettoyer(brut), total
+
+
+def _verifier_et_corriger(msgs, brouillon, s, ed_cfg, sources, images, notes, total):
+    def verify(candidate):
+        verdict, _tokens = _demander_verdict(msgs, candidate, s, ed_cfg, sources, images, notes)
+        return verdict
+
+    def revise(candidate, feedback):
+        nonlocal total
+        revision_msgs = list(msgs) + [
+            {"role": "assistant", "content": candidate},
+            {"role": "user", "content": revision_prompt(feedback, notes)},
+        ]
+        try:
+            revision_msgs = _limiter_contexte(revision_msgs)
+            revised, tokens, new_sources, new_images = _generer_avec_outils(
+                revision_msgs,
+                s,
+                sur_morceau=None,
+                ed_cfg=ed_cfg,
+                verification=False,
+                notes=notes,
+            )
+        except Exception as exc:
+            print("[verification] revision indisponible :", type(exc).__name__, flush=True)
+            return candidate
+        total += tokens
+        _fusionner_sources_et_images(new_sources, new_images, sources, images)
+        return revised
+
+    final = refine_response(brouillon, verify, revise, max_turns=VERIFICATION_TURNS)
+    return final, total, sources, images
+
+
+def _generer_avec_outils(msgs, s, sur_morceau=None, ed_cfg=None, verification=True, notes=None, user_text=None):
     """Génère la réponse en mode agentique. Retourne texte, tokens, sources et images."""
     msgs_courants = list(msgs)
+    policy_text = user_text if user_text is not None else _latest_user_text(msgs)
     total = 0
     sources = []
     images = []
+    notes = [] if notes is None else notes
     restants = AGENT_TURNS if AGENT_ON else 0
+    if verification and VERIFICATION_ON and WEB_FIRST_ON and AGENT_ON and should_search_web(policy_text):
+        query = policy_text[:200]
+        resultat = executer_outil("web", query, ed_cfg)
+        note = f"- web({query}) → {resultat}"
+        notes.append(note)
+        numbered = _enrichir_resultats([note], sources, images)
+        msgs_courants.append({"role": "user", "content": (
+            "RÉSULTATS DE TES OUTILS (ils font autorité, ne les invente pas) :\n"
+            + "\n".join(numbered)
+            + "\n\nRéponds à la question en t'appuyant sur ces résultats et cite les sources."
+        )})
     while True:
         morceaux = []
         filtre = FiltreBalises(sur_morceau) if sur_morceau is not None else None
@@ -756,26 +914,19 @@ def _generer_avec_outils(msgs, s, sur_morceau=None, ed_cfg=None):
         brut = "".join(morceaux)
         appels = analyser(brut)
         if not appels or restants <= 0:
-            return nettoyer(brut), total, sources, images
+            texte = nettoyer(brut)
+            if verification and VERIFICATION_ON and should_verify(policy_text):
+                return _verifier_et_corriger(
+                    msgs_courants, texte, s, ed_cfg, sources, images, notes, total
+                )
+            return texte, total, sources, images
         resultats = []
         for nom, argument in appels:
             print(f"[agent] outil {nom}({argument[:60]})", flush=True)
-            resultats.append(f"- {nom}({argument}) → {executer_outil(nom, argument, ed_cfg)}")
-        nouvelles = _sources_web(resultats)
-        deja = {item["url"] for item in sources}
-        for source in nouvelles:
-            if source["url"] not in deja:
-                source["id"] = len(sources) + 1
-                sources.append(source)
-                deja.add(source["url"])
-        nouvelles_images = _images_web(resultats)
-        deja_images = {item["image_url"] for item in images}
-        for image in nouvelles_images:
-            if image["image_url"] not in deja_images:
-                image["id"] = len(images) + 1
-                images.append(image)
-                deja_images.add(image["image_url"])
-        resultats = _numeroter_resultats_web(resultats, sources, images)
+            note = f"- {nom}({argument}) → {executer_outil(nom, argument, ed_cfg)}"
+            notes.append(note)
+            resultats.append(note)
+        resultats = _enrichir_resultats(resultats, sources, images)
         if sur_morceau is not None:
             sur_morceau("\n\n")
         msgs_courants = msgs_courants + [
@@ -810,7 +961,9 @@ def _duo_requested(body):
 
 def _generer_duo(msgs, s, ed_cfg=None):
     """Generate a draft, then verify and revise it with a second Blockus role."""
-    draft, total, sources, images = _generer_avec_outils(msgs, s, ed_cfg=ed_cfg)
+    draft, total, sources, images = _generer_avec_outils(
+        msgs, s, ed_cfg=ed_cfg, verification=False
+    )
     question = next(
         (m.get("content", "") for m in reversed(msgs) if m.get("role") == "user"), ""
     )
@@ -850,6 +1003,7 @@ def _handle_v1_messages(handler, body):
             "error": {"type": "overloaded_error", "message": "Modèle pas encore chargé."},
         })
         return
+    original_user_text = _body_user_text(body)
     msgs = _build_messages(body)
     eleve = _eleve_de(body)
     msgs = _souvenirs(msgs, eleve)
@@ -862,6 +1016,7 @@ def _handle_v1_messages(handler, body):
     msg_id = "msg_" + uuid.uuid4().hex[:24]
     t0 = time.time()
     n_in = _approx_input_tokens(msgs)
+    verification_active = VERIFICATION_ON and should_verify(original_user_text)
     with _gen_lock:
         if body.get("stream"):
             try:
@@ -898,8 +1053,15 @@ def _handle_v1_messages(handler, body):
                         _emettre(texte[index:index + 80])
                 else:
                     texte, out_tokens, sources, images = _generer_avec_outils(
-                        msgs, s, sur_morceau=_emettre, ed_cfg=ed_cfg
+                        msgs,
+                        s,
+                        sur_morceau=None if verification_active else _emettre,
+                        ed_cfg=ed_cfg,
+                        verification=verification_active,
+                        user_text=original_user_text,
                     )
+                    if verification_active and texte:
+                        _emettre(texte)
                 if duo_result is not None:
                     _sse(handler, "blockus_duo", {
                         "type": "blockus_duo",
@@ -933,7 +1095,10 @@ def _handle_v1_messages(handler, body):
             if duo_active:
                 texte, out_tokens, sources, images, duo_result = _generer_duo(msgs, s, ed_cfg)
             else:
-                texte, out_tokens, sources, images = _generer_avec_outils(msgs, s, ed_cfg=ed_cfg)
+                texte, out_tokens, sources, images = _generer_avec_outils(
+                    msgs, s, ed_cfg=ed_cfg, verification=verification_active,
+                    user_text=original_user_text,
+                )
             _enregistrer_memoire(eleve, texte)
             usage_tokens = {"input_tokens": n_in, "output_tokens": out_tokens}
             response = {
@@ -1129,7 +1294,7 @@ def _stats_snapshot():
 
 
 class H(BaseHTTPRequestHandler):
-    server_version = "Blockus/2.8"
+    server_version = "Blockus/2.9"
 
     def _auth_ok(self):
         if not AUTH_TOKEN:
@@ -1236,5 +1401,5 @@ class BlockusHTTPServer(ThreadingHTTPServer):
 
 if __name__ == "__main__":
     port = _env_int("PORT", 8080, 1, 65535)
-    print(f"Blockus v2.8 (local, sans clé API, agentique, persona + web + mémoire, fast path social) prêt sur http://0.0.0.0:{port} — /v1/messages, /api/chat, /health", flush=True)
+    print(f"Blockus v2.9 (local, sans clé API, agentique, duo vérificateur + web + mémoire, fast path social) prêt sur http://0.0.0.0:{port} — /v1/messages, /api/chat, /health", flush=True)
     BlockusHTTPServer(("0.0.0.0", port), H).serve_forever()

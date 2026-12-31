@@ -28,6 +28,13 @@
     "memoire": "balises <memory:...> émises par le modèle, extraites par Appl'IA → page /memory",
     "rechercheWeb": "outil agent <outil:web:requête> (training/agent.py) : DuckDuckGo HTML gratuit, sans clé, sans base de données ; BLOCKUS_WEB=0 pour désactiver"
   },
+  "verification": {
+    "enabled": true,
+    "max_passes": 2,
+    "web_first": true,
+    "roles": "Blockus Répondant puis Blockus Vérificateur, avec correction bornée",
+    "persistent_dataset": false
+  },
   "ramTargetGB": 20,
-  "note": "Le serveur n'active pas de LlamaCache persistant par défaut : des tests précédents montraient une hausse mémoire. Le préchauffage au démarrage réduit la latence du premier appel ; les entrées sont bornées pour éviter les dépassements de contexte. v2.8 : fast path tours sociaux (pas de routeur/fiches/anti-triche), pages web en RAM avec ETag+gzip, min_p 0.05, compteurs /health."
+  "note": "Le serveur n'active pas de LlamaCache persistant par défaut : des tests précédents montraient une hausse mémoire. Le préchauffage au démarrage réduit la latence du premier appel ; les entrées sont bornées pour éviter les dépassements de contexte. v2.8 : fast path tours sociaux (pas de routeur/fiches/anti-triche), pages web en RAM avec ETag+gzip, min_p 0.05, compteurs /health. v2.9 : duo Répondant/Vérificateur borné et recherche web en amont pour les faits."
 }
