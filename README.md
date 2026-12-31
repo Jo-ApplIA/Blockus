@@ -54,6 +54,14 @@ La CI vérifie notamment que le runtime n'utilise plus `from_pretrained`, qu'auc
 
 Les fonctions expérimentales restent isolées dans les branches `beta/*` et ne sont publiées aux utilisateurs finaux qu'après validation via l'onglet « Merge Push ».
 
+## Documentation du projet
+
+- [`LEGAL.md`](LEGAL.md) — informations légales et licences
+- [`PRIVACY.md`](PRIVACY.md) — confidentialité et données
+- [`TERMS.md`](TERMS.md) — conditions d'utilisation
+- [`SECURITY.md`](SECURITY.md) — signalement des vulnérabilités
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — règles de contribution
+
 Voir aussi :
 - `modeles/README.md`
 - `config/model.json`
