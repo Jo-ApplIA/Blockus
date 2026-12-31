@@ -20,3 +20,8 @@ def test_cloudflare_pages_output_is_present():
 def test_cloudflare_pages_wrangler_output_matches_site():
     wrangler = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert 'pages_build_output_dir = "./web"' in wrangler
+
+
+def test_cloudflare_pages_wrangler_previews_block_is_present():
+    wrangler = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
+    assert "[previews]" in wrangler
