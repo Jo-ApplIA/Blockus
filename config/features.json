@@ -366,6 +366,17 @@
         "web/ui.css"
       ],
       "note": "Recherche d'images web pour tous via <outil:image:requête>, affichage inline avec <image:N> et copie PNG des images depuis le chat."
+    },
+    "executionCodeInspector": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "web/chat.html",
+        "web/ui.css"
+      ],
+      "note": "Interface bêta : affiche les blocs de code réellement générés avec copier/télécharger et garde les détails d’exécution observables fermés par défaut."
     }
   }
 }

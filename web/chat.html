@@ -17,14 +17,18 @@
       <div class="metric-row"><strong id="m-time">0.0 s</strong><span>temps de réponse</span></div>
       <div class="metric-row"><strong id="m-co2">0.00 g</strong><span>CO₂ estimé · télémétrie serveur à brancher</span></div>
       <div class="metric-row"><strong id="m-turns">0</strong><span>tours dans cette session</span></div>
-      <section class="execution-card" id="execution-card">
-        <div class="execution-head"><strong>⚙️ Ce que le modèle exécute</strong><span id="execution-status">en attente</span></div>
-        <ol class="execution-steps" id="execution-steps">
-          <li>Attente d’un calcul ou d’une requête.</li>
-        </ol>
-        <div class="code-head"><strong>💻 Code d’exécution</strong><button class="copy-action" id="copy-execution-code" type="button">📋 Copier</button></div>
-        <pre class="execution-code"><code id="execution-code"></code></pre>
-      </section>
+      <details class="execution-details" id="execution-card">
+        <summary>
+          <span class="execution-summary-title">⚙️ Exécution observable</span>
+          <span class="execution-summary-status" id="execution-status">en attente · Voir plus</span>
+        </summary>
+        <div class="execution-details-body">
+          <ol class="execution-steps" id="execution-steps">
+            <li>Les détails d’exécution apparaîtront ici pendant une requête.</li>
+          </ol>
+          <div class="execution-note">Uniquement les étapes observables par l’interface : requête, streaming, outils signalés par le serveur et réponse finale. Aucune pensée privée du modèle n’est affichée.</div>
+        </div>
+      </details>
       <div class="metrics-foot">Les détails affichés ici décrivent l’exécution observable (modèle, paramètres, streaming et outils). Ils ne montrent pas les pensées privées du modèle.</div>
     </aside>
   </div>
@@ -96,11 +100,24 @@
     while(i<lines.length){
       const line=lines[i].trimEnd();
       if(!line.trim()){i++;continue;}
-      if(line.startsWith("```")){
+      const fence=line.match(/^```([a-zA-Z0-9_+.-]*)\s*$/);
+      if(fence){
+        const language=(fence[1]||"code").toLowerCase();
         const code=[];i++;
         while(i<lines.length&&!lines[i].startsWith("```")){code.push(lines[i]);i++;}
         if(i<lines.length)i++;
-        const pre=document.createElement("pre"),el=document.createElement("code");el.textContent=code.join("\n");pre.append(el);root.append(pre);continue;
+        const wrapper=document.createElement("div");wrapper.className="code-block";
+        const toolbar=document.createElement("div");toolbar.className="code-toolbar";
+        const label=document.createElement("span");label.className="code-language";label.textContent=language;
+        const actions=document.createElement("div");actions.className="code-actions";
+        const copy=document.createElement("button");copy.type="button";copy.className="copy-action";copy.textContent="📋 Copier";
+        const download=document.createElement("button");download.type="button";download.className="copy-action";download.textContent="⬇️ Télécharger";
+        const value=code.join("\n");
+        copy.onclick=()=>copyCode(value,copy);
+        download.onclick=()=>downloadCode(value,language,download);
+        actions.append(copy,download);toolbar.append(label,actions);
+        const pre=document.createElement("pre"),el=document.createElement("code");el.textContent=value;pre.append(el);
+        wrapper.append(toolbar,pre);root.append(wrapper);continue;
       }
       const heading=line.match(/^(#{1,3})\s+(.+)$/);
       if(heading){const h=document.createElement(heading[1].length===1?"h2":heading[1].length===2?"h3":"h4");h.append(renderInline(heading[2],sources,images));root.append(h);i++;continue;}
@@ -190,65 +207,46 @@
     target.after(box);
   }
 
-  const executionCode = `import { createUIMessageStreamResponse, streamText, toUIMessageStream } from "ai";
-import { createWorkersAI } from "workers-ai-provider";
+  async function copyCode(value,button){
+    try{
+      if(!navigator.clipboard?.writeText) throw new Error("presse-papiers indisponible");
+      await navigator.clipboard.writeText(value);
+      const old=button.textContent;button.textContent="✅ Copié";setTimeout(()=>button.textContent=old,1400);
+    }catch(_){button.textContent="Copie indisponible";setTimeout(()=>button.textContent="📋 Copier",1500);}
+  }
 
-const workersAi = createWorkersAI(env);
+  function downloadCode(value,language,button){
+    const ext={js:"js",javascript:"js",ts:"ts",typescript:"ts",py:"py",python:"py",html:"html",css:"css",json:"json",sql:"sql",bash:"sh",sh:"sh",java:"java",c:"c",cpp:"cpp",cxx:"cpp",md:"md",markdown:"md"}[language]||"txt";
+    const blob=new Blob([value],{type:"text/plain;charset=utf-8"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="blockus-code."+ext;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const old=button.textContent;button.textContent="✅ Téléchargé";setTimeout(()=>button.textContent=old,1400);
+  }
 
-const result = streamText({
-  model: workersAi("cf/mistral/mistral-7b-instruct-v0.2-lora"),
-  instructions: "You are a UI design assistant. Generate clean, structured interfaces that match the user's request, use realistic mock data to populate components, and keep layouts simple and easy to scan.",
-  temperature: 1,
-  messages: [
-    { role: "user", content: "tu es qui ? presente toi" },
-    { role: "assistant", content: "Réponse générée par le modèle..." },
-    { role: "user", content: "en francais stp" },
-    { role: "assistant", content: "Réponse générée en français..." }
-  ],
-});
-
-return createUIMessageStreamResponse({
-  stream: toUIMessageStream({ stream: result.stream }),
-});`;
-
-  function updateExecutionView(text, out){
+  function updateExecutionView(text, out, events=[]){
     const visible = mode === "hybrid" || mode === "calc";
     const card = $("execution-card");
     if(!card) return;
     card.style.display = visible ? "block" : "none";
     if(!visible) return;
-    const steps = $("execution-steps");
-    const status = $("execution-status");
-    const code = $("execution-code");
+    const steps = $("execution-steps"), status = $("execution-status");
     if(!text){
-      status.textContent = "en attente";
-      steps.innerHTML = "<li>Attente d’un calcul ou d’une requête.</li>";
-      code.textContent = executionCode;
+      status.textContent = "en attente · Voir plus";
+      steps.innerHTML = "<li>Les détails d’exécution apparaîtront ici pendant une requête.</li>";
       return;
     }
     const isCalc = mode === "calc" || /[=+\-*/^]|calcul|combien|résous|résoudre|pourcentage|moyenne/i.test(text);
-    status.textContent = out ? "terminé" : "en cours";
-    steps.innerHTML = "";
-    [
-      "Réception et préparation de la demande.",
-      "Sélection du modèle et des paramètres d’inférence.",
-      isCalc ? "Analyse de l’opération mathématique demandée." : "Traitement de la requête par le modèle.",
-      "Génération de la réponse en streaming.",
-      "Mise à jour des métriques d’exécution."
-    ].forEach(label => {
-      const li=document.createElement("li"); li.textContent=label; steps.append(li);
-    });
-    code.textContent=executionCode;
+    const labels=[
+      "Requête reçue et préparation terminée.",
+      isCalc ? "Analyse de la demande de calcul." : "Préparation de la génération.",
+      ...events.map(e=>String(e).slice(0,180)),
+      ...(out ? ["Réponse finale reçue et affichage préparé."] : [])
+    ];
+    status.textContent = out ? "terminé · Voir plus" : "en cours · Voir plus";
+    steps.innerHTML="";
+    [...new Set(labels)].forEach(label=>{const li=document.createElement("li");li.textContent=label;steps.append(li);});
   }
-
-  $("copy-execution-code")?.addEventListener("click", async e=>{
-    try{
-      await navigator.clipboard.writeText($("execution-code").textContent);
-      const old=e.currentTarget.textContent; e.currentTarget.textContent="✅ Copié";
-      setTimeout(()=>e.currentTarget.textContent=old,1400);
-    }catch(_){}
-  });
-
   function setMode(next){
     mode=next;
     [...modebar.querySelectorAll("button")].forEach(b=>b.classList.toggle("active",b.dataset.mode===next));
@@ -277,7 +275,7 @@ return createUIMessageStreamResponse({
         } catch(_) {}
         throw new Error("Le serveur a répondu "+res.status+"."+detail);
       }
-      const reader=res.body.getReader(), dec=new TextDecoder(); let buffer="",out="";
+      const reader=res.body.getReader(), dec=new TextDecoder(); let buffer="",out="",executionEvents=[];
       for(;;){
         const {value,done}=await reader.read(); if(done)break; buffer+=dec.decode(value,{stream:true}); let i;
         while((i=buffer.indexOf("\n\n"))>=0){
@@ -285,13 +283,14 @@ return createUIMessageStreamResponse({
           try{ const d=JSON.parse(line.slice(6));
             if(d.type==="blockus_source") sources.push(d);
             if(d.type==="blockus_image") images.push(d);
+            if(["blockus_status","blockus_tool_use","tool_use","status"].includes(d.type)){ executionEvents.push(d.message||d.name||d.tool||d.type); updateExecutionView(text,"",executionEvents); }
             if(d.type==="content_block_delta"&&d.delta?.text){ out+=d.delta.text; reply.textContent=out; messages.scrollTop=messages.scrollHeight; }
           }catch(_){}
         }
       }
       if(!out)throw new Error("Réponse vide.");
       history.push({role:"assistant",content:out});
-      updateExecutionView(text, out);
+      updateExecutionView(text, out, executionEvents);
       reply.textContent=""; reply.appendChild(renderMessage(out,sources,images));
       if(images.length&&!/<image:\d+>/.test(out)){
         const gallery=document.createElement("div");gallery.className="web-images";
