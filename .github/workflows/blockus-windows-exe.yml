@@ -17,6 +17,7 @@ on:
       - training/test_prepare_sft.py
       - training/test_intelligence.py
       - training/test_intelligence_data.py
+      - training/test_cloudflare_pages.py
       - training/test_user_style.py
       - training/user_style.py
       - training/code_coach.py
