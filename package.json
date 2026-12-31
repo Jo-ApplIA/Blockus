@@ -1,0 +1,7 @@
+{
+  "name": "blockus-static-pages",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/verify-pages-build.mjs"
+  }
+}
