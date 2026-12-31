@@ -25,6 +25,8 @@ Le profil de style ne conserve que des compteurs d'expressions familières autor
 
 Entraînement et évaluation : voir [docs/ENTRAINEMENT_INTELLIGENCE_V2.md](docs/ENTRAINEMENT_INTELLIGENCE_V2.md). Le fine-tuning requiert un checkpoint Transformers local et un GPU ; le GGUF vendored sert à l'inférence, pas directement au fine-tuning.
 
+La bêta `duo` ajoute un Répondeur et un Vérificateur Blockus avec révisions récursives bornées et export SFT opt-in : voir [docs/DUO_VERIFICATION.md](docs/DUO_VERIFICATION.md).
+
 ## Architecture
 
 `training/serve_local.py` expose :

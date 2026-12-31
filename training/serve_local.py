@@ -95,6 +95,7 @@ from garde_securite import consigne, detecter, devoir_en_cours, note_exercice  #
 from agent import FiltreBalises, analyser, executer_outil, nettoyer, regle_agent  # noqa: E402
 from github_anticheat import contexte as contexte_antitriche  # noqa: E402
 from agent_pool import population_info  # noqa: E402
+import duo  # noqa: E402
 from intelligence import build_rule, enabled as intelligence_enabled  # noqa: E402
 from user_style import build_rule as build_user_style_rule, enabled as user_style_enabled  # noqa: E402
 import fiches  # noqa: E402  (fiches de cours : data/fiches.json)
@@ -197,6 +198,12 @@ N_THREADS = _env_int("BLOCKUS_THREADS", 0, 0, 256) or _cgroup_cpus() or (os.cpu_
 N_CTX = _env_int("BLOCKUS_N_CTX", INFER["context"]["n_ctx"], 512, 32768)
 N_BATCH = _env_int("BLOCKUS_N_BATCH", INFER.get("performance", {}).get("n_batch", 512), 1, 4096)
 AGENT_TURNS = _env_int("BLOCKUS_AGENT_TURNS", 2, 0, 8)
+DUO_ON = BETA_MODE and os.getenv("BLOCKUS_DUO", "0").strip() == "1"
+DUO_LEARN = os.getenv("BLOCKUS_DUO_LEARN", "0").strip() == "1"
+DUO_ROUNDS = _env_int("BLOCKUS_DUO_ROUNDS", 1, 0, duo.MAX_ROUNDS)
+DUO_DATASET = os.getenv(
+    "BLOCKUS_DUO_DATASET", str(ROOT / "data" / "duo_verified_sft.jsonl")
+).strip()
 
 MEMORY_RULE = (
     "\n\n─── Mémoire (outil save_memory) ───\n"
@@ -781,6 +788,60 @@ def _generer_avec_outils(msgs, s, sur_morceau=None, ed_cfg=None):
         ]
         restants -= 1
 
+def _duo_requested(body):
+    """Beta duo is opt-in by deployment and can be disabled per request."""
+    if not DUO_ON:
+        return False
+    metadata = body.get("metadata") if isinstance(body.get("metadata"), dict) else {}
+    if metadata.get("duo") is False:
+        return False
+    messages = body.get("messages") or []
+    if not messages or not isinstance(messages[-1], dict):
+        return False
+    if messages[-1].get("role") != "user":
+        return False
+    last_text = str(messages[-1].get("content") or "")
+    if _tour_social(last_text):
+        return False
+    if note_exercice(last_text, "fr") or note_exercice(last_text, "en"):
+        return False
+    return True
+
+
+def _generer_duo(msgs, s, ed_cfg=None):
+    """Generate a draft, then verify and revise it with a second Blockus role."""
+    draft, total, sources, images = _generer_avec_outils(msgs, s, ed_cfg=ed_cfg)
+    question = next(
+        (m.get("content", "") for m in reversed(msgs) if m.get("role") == "user"), ""
+    )
+
+    def generate(role_msgs):
+        out = llm.create_chat_completion(messages=_pour_modele(role_msgs), **s)
+        choices = out.get("choices") or []
+        if not choices:
+            return ""
+        return choices[0].get("message", {}).get("content", "") or ""
+
+    try:
+        result = duo.run_duo(
+            question,
+            draft,
+            generate,
+            max_rounds=DUO_ROUNDS,
+            system=str(msgs[0].get("content", "") if msgs else ""),
+        )
+    except Exception as exc:  # noqa: BLE001 - duo must never break the main answer
+        print("[duo] vérification ignorée :", type(exc).__name__, flush=True)
+        return draft, total, sources, images, {"approved": False, "rounds": 0}
+
+    if DUO_LEARN and result.get("approved"):
+        try:
+            duo.save_verified_example(question, result["text"], DUO_DATASET)
+        except Exception as exc:  # noqa: BLE001 - learning is optional
+            print("[duo] exemple non enregistré :", type(exc).__name__, flush=True)
+    return result["text"], total, sources, images, result
+
+
 def _handle_v1_messages(handler, body):
     """API compatible Anthropic : /v1/messages (JSON ou stream SSE)."""
     if not _ready.wait(timeout=1800) or llm is None:
@@ -795,6 +856,8 @@ def _handle_v1_messages(handler, body):
     s = _sampling(body)
     _ed = body.get("ecoledirecte")
     ed_cfg = _ed if isinstance(_ed, dict) else None
+    duo_active = _duo_requested(body)
+    duo_result = None
     model_name = body.get("model") or "blockus-local"
     msg_id = "msg_" + uuid.uuid4().hex[:24]
     t0 = time.time()
@@ -829,7 +892,20 @@ def _handle_v1_messages(handler, body):
                         "delta": {"type": "text_delta", "text": piece},
                     })
 
-                texte, out_tokens, sources, images = _generer_avec_outils(msgs, s, sur_morceau=_emettre, ed_cfg=ed_cfg)
+                if duo_active:
+                    texte, out_tokens, sources, images, duo_result = _generer_duo(msgs, s, ed_cfg)
+                    for index in range(0, len(texte), 80):
+                        _emettre(texte[index:index + 80])
+                else:
+                    texte, out_tokens, sources, images = _generer_avec_outils(
+                        msgs, s, sur_morceau=_emettre, ed_cfg=ed_cfg
+                    )
+                if duo_result is not None:
+                    _sse(handler, "blockus_duo", {
+                        "type": "blockus_duo",
+                        "approved": bool(duo_result.get("approved")),
+                        "rounds": int(duo_result.get("rounds", 0)),
+                    })
                 _enregistrer_memoire(eleve, texte)
                 for source in sources:
                     _sse(handler, "blockus_source", {"type": "blockus_source", **source})
@@ -854,10 +930,13 @@ def _handle_v1_messages(handler, body):
             except (BrokenPipeError, ConnectionResetError):
                 print("[v1/messages stream] client parti avant la fin", flush=True)
         else:
-            texte, out_tokens, sources, images = _generer_avec_outils(msgs, s, ed_cfg=ed_cfg)
+            if duo_active:
+                texte, out_tokens, sources, images, duo_result = _generer_duo(msgs, s, ed_cfg)
+            else:
+                texte, out_tokens, sources, images = _generer_avec_outils(msgs, s, ed_cfg=ed_cfg)
             _enregistrer_memoire(eleve, texte)
             usage_tokens = {"input_tokens": n_in, "output_tokens": out_tokens}
-            _json_response(handler, 200, {
+            response = {
                 "id": msg_id, "type": "message", "role": "assistant",
                 "model": model_name,
                 "content": [{"type": "text", "text": texte}],
@@ -866,7 +945,13 @@ def _handle_v1_messages(handler, body):
                 "stop_reason": "max_tokens" if out_tokens >= s["max_tokens"] else "end_turn",
                 "stop_sequence": None,
                 "usage": usage_tokens,
-            })
+            }
+            if duo_result is not None:
+                response["blockus_duo"] = {
+                    "approved": bool(duo_result.get("approved")),
+                    "rounds": int(duo_result.get("rounds", 0)),
+                }
+            _json_response(handler, 200, response)
             dt = time.time() - t0
             tps = round(out_tokens / dt, 2) if dt > 0 else 0
             _stat("dernier_tok_s", tps)
@@ -1071,6 +1156,7 @@ class H(BaseHTTPRequestHandler):
                 "intelligence_core": bool(INTELLIGENCE_ON and intelligence_enabled(BETA_MODE)),
                 "user_style_adaptation": bool(user_style_enabled(BETA_MODE)),
                 "agent_population": population_info() if BETA_MODE else {"enabled": False},
+                "duo": DUO_ON,
                 "error": _load_error,
                 "stats": _stats_snapshot(),
             })

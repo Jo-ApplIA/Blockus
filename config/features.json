@@ -340,6 +340,22 @@
       ],
       "note": "Mise en forme lisible pour tous : paragraphes, titres, listes, gras, code, emojis avec parcimonie et longueur adaptée à la question."
     },
+    "duoVerification": {
+      "enabled": true,
+      "betaOnly": true,
+      "publishedToAll": false,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "training/duo.py",
+        "training/test_duo.py",
+        "training/test_serve_duo.py",
+        "training/serve_local.py",
+        "local/blockus_windows.py",
+        ".github/workflows/blockus-windows-exe.yml",
+        "docs/DUO_VERIFICATION.md"
+      ],
+      "note": "Duo bêta Répondeur/Vérificateur avec révisions récursives bornées. Activation via BLOCKUS_BETA=1 et BLOCKUS_DUO=1 ; export SFT uniquement via BLOCKUS_DUO_LEARN=1. Aucune modification automatique des poids."
+    },
     "webImageSearch": {
       "enabled": true,
       "betaOnly": false,

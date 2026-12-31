@@ -425,7 +425,7 @@ def desinstaller_demarrage():
 def auto_test():
     """Vérifie que l'exe contient tout (lancé par GitHub Actions après la compilation)."""
     import llama_cpp
-    for f in ("training/serve_local.py", "training/garde_securite.py", "training/fiches.py", "data/fiches.json", "web/chat.html",
+    for f in ("training/serve_local.py", "training/duo.py", "training/garde_securite.py", "training/fiches.py", "data/fiches.json", "web/chat.html",
               "prompts/system.collegihein.md", "config/inference.json"):
         assert (BUNDLE / f).exists(), f"manquant dans l'exe : {f}"
     info = llama_cpp.llama_print_system_info()
