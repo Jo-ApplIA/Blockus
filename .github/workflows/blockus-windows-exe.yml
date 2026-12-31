@@ -24,6 +24,8 @@ on:
       - training/test_code_coach.py
       - data/coding_curriculum.json
       - training/agent.py
+      - training/verification.py
+      - training/test_verification.py
       - training/test_code_coach.py
       - training/code_coach.py
       - data/coding_curriculum.json
@@ -66,6 +68,8 @@ on:
       - training/test_browser_agent.py
       - training/browser_agent.py
       - training/agent.py
+      - training/verification.py
+      - training/test_verification.py
       - training/agent_pool.py
       - training/test_agent_pool.py
       - training/garde_securite.py
@@ -96,7 +100,7 @@ jobs:
         run: |
           python -m compileall -q training local
           python -m pip install --disable-pip-version-check pytest
-          pytest -q training/test_agent.py training/test_agent_pool.py training/test_browser_agent.py training/test_code_coach.py training/test_memoire.py training/test_model_source.py training/test_intelligence.py training/test_user_style.py training/test_prepare_sft.py training/test_intelligence_data.py bench/test_battle.py
+          pytest -q training/test_agent.py training/test_verification.py training/test_agent_pool.py training/test_browser_agent.py training/test_code_coach.py training/test_memoire.py training/test_model_source.py training/test_intelligence.py training/test_user_style.py training/test_prepare_sft.py training/test_intelligence_data.py bench/test_battle.py
 
       - name: Installer llama-cpp-python (CPU AVX2, portable) et PyInstaller
         env:
@@ -112,6 +116,7 @@ jobs:
           --add-data "training/serve_local.py;training"
           --add-data "training/user_style.py;training"
           --add-data "training/agent.py;training"
+          --add-data "training/verification.py;training"
           --add-data "training/browser_agent.py;training"
           --add-data "training/code_coach.py;training"
           --add-data "training/memoire.py;training"
