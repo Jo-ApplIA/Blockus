@@ -29,6 +29,21 @@ def test_router_handles_accents_and_cpp():
     assert intelligence.classify_task("résous cette équation") == "math"
 
 
+def test_router_does_not_treat_conjunction_ou_as_factual():
+    assert intelligence.classify_task("écris une chanson ou une histoire") == "creative"
+    assert intelligence.classify_task("donne-moi une idée ou deux") == "creative"
+
+
+def test_router_preserves_french_ou_location_question():
+    assert intelligence.classify_task("où est le musée ?") == "factual"
+
+
+def test_router_ascii_fast_path_matches_existing_classification():
+    assert intelligence.classify_task("write Python code") == "code"
+    assert intelligence.classify_task("calculate 12 + 8") == "math"
+    assert intelligence.classify_task("write a song") == "creative"
+
+
 def test_beta_gate():
     assert intelligence.enabled(False) is False
     assert intelligence.enabled(True) is True

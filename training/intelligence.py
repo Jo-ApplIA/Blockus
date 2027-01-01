@@ -30,7 +30,10 @@ _TASK_PATTERNS = {
     ),
     "factual": (
         (re.compile(r"\b(aujourd'hui|actualité|actualité|actu|prix|sorti|date|source|récent|recente|dernière|derniere)\b"), 2),
-        (re.compile(r"\b(qui est|quand|où|ou)\b"), 1),
+        # Keep the accented French location question distinct from the very
+        # common conjunction "ou", which should not make a prompt factual.
+        (re.compile(r"\b(__where__)\b"), 1),
+        (re.compile(r"\b(qui est|quand)\b"), 1),
     ),
     "creative": (
         (re.compile(r"\b(chanson|histoire|poème|poeme|slogan|scénario|scenario|créatif|creatif)\b"), 2),
@@ -42,8 +45,13 @@ _MAX_ROUTER_TEXT = 4000
 
 
 def _normalize_router_text(text: str) -> str:
-    """Normalize once so accented and unaccented French forms route alike."""
+    """Normalize bounded text, with an ASCII fast path and safe "où" preservation."""
     value = str(text or "").lower()[:_MAX_ROUTER_TEXT]
+    if value.isascii():
+        return value
+    # Preserve the semantic distinction between French "où" and "ou" before
+    # accent folding. The marker contains only ASCII characters afterwards.
+    value = value.replace("où", "__where__")
     return "".join(
         char for char in unicodedata.normalize("NFKD", value)
         if not unicodedata.combining(char)
