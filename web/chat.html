@@ -1,9 +1,34 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chat · Blockus</title><link rel="stylesheet" href="ui.css"></head><body>
-<nav class="site-nav"><a class="brand" href="index.html"><span class="brand-mark">B</span><span>Blockus</span></a><div class="nav-links"><a href="index.html">Accueil</a><a href="chat.html">Chat</a><a href="info.html">Info</a><a href="team.html">Équipe</a><a href="admin.html">Admin</a></div><div style="display:flex;gap:6px"><button class="nav-action" id="key-btn">🔑 Clé</button><button class="nav-action" id="account-btn">Compte facultatif</button></div></nav>
+<nav class="site-nav"><a class="brand" href="index.html"><span class="brand-mark">B</span><span>Blockus</span></a><div class="nav-links"><a href="index.html">Accueil</a><a href="chat.html">Chat</a><a href="info.html">Info</a><a href="team.html">Équipe</a><a href="admin.html">Admin</a></div><div style="display:flex;gap:6px"><button class="nav-action" id="key-btn">🔑 Clé</button><button class="nav-action" id="account-btn">Compte & badges</button></div></nav>
 <main class="page"><section class="chat-shell">
   <div>
-    <div class="chat-auth"><span class="guest" id="account-state">Invité · aucun historique</span><button class="btn" id="mode-account">Se connecter</button></div>
+    <div class="chat-auth"><span class="guest" id="account-state">Invité · connecte-toi pour gagner des badges</span><button class="btn" id="mode-account">Se connecter</button></div>
     <div class="modebar" id="modebar"><button data-mode="chat">Chat seulement</button><button data-mode="hybrid" class="active">Chat et Calculs</button><button data-mode="calc">Calculs seulement</button></div>
+    <details class="guided-actions" id="guided-actions"><summary>Actions guidées pour gagner des badges</summary><div class="guided-grid">
+      <button type="button" data-feature="explanation" data-prompt="Explique-moi simplement : ">Explication</button>
+      <button type="button" data-feature="code_explanation" data-prompt="Explique ce code ligne par ligne : ">Code expliqué</button>
+      <button type="button" data-feature="code_debug" data-prompt="Corrige ce bug en expliquant la correction : ">Debug</button>
+      <button type="button" data-feature="code_tests" data-prompt="Ajoute des tests à ce code : ">Tests</button>
+      <button type="button" data-feature="web_search" data-prompt="Recherche sur le web : ">Web</button>
+      <button type="button" data-feature="image" data-prompt="Crée une illustration pour : ">Image</button>
+      <button type="button" data-feature="browser" data-prompt="Utilise l’agent navigateur pour : ">Navigateur</button>
+      <button type="button" data-feature="duo" data-prompt="Vérifie cette réponse avec le duo : ">Duo</button>
+      <button type="button" data-feature="translation" data-prompt="Traduis en anglais : ">Traduction</button>
+      <button type="button" data-feature="summary" data-prompt="Résume ce texte : ">Résumé</button>
+      <button type="button" data-feature="text_analysis" data-prompt="Analyse ce texte : ">Analyse</button>
+      <button type="button" data-feature="revision_plan" data-prompt="Crée un plan de révision pour : ">Révisions</button>
+      <button type="button" data-feature="course_sheet" data-prompt="Crée une fiche de cours sur : ">Fiche de cours</button>
+      <button type="button" data-feature="simple_explanation" data-prompt="Explique simplement pour un débutant : ">Débutant</button>
+      <button type="button" data-feature="math_steps" data-prompt="Résous ce problème pas à pas : ">Maths pas à pas</button>
+      <button type="button" data-feature="quiz" data-prompt="Crée un quiz sur : ">Quiz</button>
+      <button type="button" data-feature="project_ideas" data-prompt="Propose des idées de projet sur : ">Idées projet</button>
+      <button type="button" data-feature="code_project" data-prompt="Crée un petit programme pour : ">Prototype</button>
+      <button type="button" data-feature="documentation" data-prompt="Donne la documentation de : ">Documentation</button>
+      <button type="button" data-feature="code_optimization" data-prompt="Optimise ce code en expliquant les changements : ">Optimisation</button>
+      <button type="button" data-feature="safety" data-prompt="Quelles sont les bonnes pratiques de sécurité pour : ">Sécurité</button>
+      <button type="button" data-event='{"type":"language.alternate","feature":"en"}' data-prompt="Explique en anglais : ">Anglais</button>
+      <button type="button" data-event='{"type":"reformulation.requested"}' data-prompt="Explique autrement : ">Reformulation</button>
+    </div></details>
   </div>
   <div class="chat-main">
     <section class="chat-panel">
@@ -33,6 +58,7 @@
     </aside>
   </div>
 </section></main>
+<script src="ui.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -40,6 +66,8 @@
   const modebar = $("modebar"), metrics = $("metrics-panel");
   const apiKey = () => { try { return localStorage.getItem("blockus_cle") || ""; } catch(e){ return ""; } };
   let history = [], busy = false, mode = "hybrid", turns = 0;
+  let pendingBadgeEvents = [];
+  const observedAgents = new Set(["general","horloge","chrono","calcul","web","code","devoirs","cours","notes","emploi_du_temps","navigateur","anti_triche","memoire","traducteur","resumeur","verificateur"]);
 
   const questions = [
     ["La réponse vous a-t-elle plu ?","👍","👎"],["Vous auriez aimé une réponse plus longue ?","➕","➖"],["Cette réponse vous a-t-elle aidé ?","👍","👎"],
@@ -51,6 +79,9 @@
 
   function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c])); }
   function bubble(kind,text){ const d=document.createElement("div"); d.className="bubble "+kind; d.textContent=text; messages.appendChild(d); messages.scrollTop=messages.scrollHeight; return d; }
+  function trackObservedEvents(events){
+    return Promise.allSettled(events.map(event=>fetch("/api/badge-events",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(event)})));
+  }
   function estimate(text){ return Math.max(1,Math.ceil(String(text||"").length/4)); }
   function renderInline(text,sources=[],images=[]){
     const frag=document.createDocumentFragment();
@@ -198,9 +229,9 @@
       row.innerHTML='<span class="feedback-q">'+esc(item[0])+'</span><span class="feedback-actions"><button title="'+esc(item[0])+'">'+item[1]+'</button><button title="'+esc(item[0])+'">'+item[2]+'</button></span>';
       row.querySelectorAll("button").forEach(b=>b.onclick=()=>{
         const report={question:item[0],value:b.textContent,mode,at:new Date().toISOString()};
-        fetch("/api/feedback",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(report)}).catch(()=>{});
+        fetch("/api/feedback",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(report)}).catch(()=>null);
         row.remove();
-        const note=box.querySelector(".feedback-note"); if(note) note.textContent="Merci. Ton choix a été enregistré dans l’interface ; l’envoi réel au système de rapports sera raccordé au backend.";
+        const note=box.querySelector(".feedback-note"); if(note) note.textContent="Merci. Ton retour est transmis sans stocker le texte de ta conversation.";
       });
       list.appendChild(row);
     });
@@ -256,6 +287,16 @@
     if(next==="calc") bubble("system","Calculs seulement : envoie une expression ou une demande de calcul pour afficher surtout les métriques.");
   }
   modebar.addEventListener("click",e=>{ const b=e.target.closest("button"); if(b)setMode(b.dataset.mode); });
+  const observedGuided = new Set(["web_search","image","browser","duo"]);
+  $("guided-actions").addEventListener("click",e=>{
+    const button=e.target.closest("button[data-feature],button[data-event]"); if(!button)return;
+    if(button.dataset.event) pendingBadgeEvents=[JSON.parse(button.dataset.event)];
+    else {
+      const feature=button.dataset.feature;
+      if(!observedGuided.has(feature)) pendingBadgeEvents=[{type:"feature.used",feature}];
+    }
+    input.value=button.dataset.prompt||""; input.focus();
+  });
 
   form.addEventListener("submit",async e=>{
     e.preventDefault(); const text=input.value.trim(); if(!text||busy)return;
@@ -263,10 +304,11 @@
     bubble("user",text); history.push({role:"user",content:text});
     updateExecutionView(text, "");
     const reply=bubble("ai","…"), sources=[], images=[], start=performance.now();
+    const requestedEvents=pendingBadgeEvents.splice(0), observedEvents=new Map(); let duoObserved=false;
     try{
       const k=apiKey();
       const headers={"content-type":"application/json"}; if(k) headers["x-api-key"]=k;
-      const res=await fetch("/v1/messages",{method:"POST",headers,body:JSON.stringify({model:"blockus-local",max_tokens:700,stream:true,messages:history,metadata:{ui_mode:mode}})});
+      const res=await fetch("/v1/messages",{method:"POST",headers,body:JSON.stringify({model:"blockus-local",max_tokens:700,stream:true,messages:history,metadata:{ui_mode:mode,badge_events:requestedEvents}})});
       if(!res.ok||!res.body){
         let detail = "";
         try {
@@ -283,12 +325,22 @@
           try{ const d=JSON.parse(line.slice(6));
             if(d.type==="blockus_source") sources.push(d);
             if(d.type==="blockus_image") images.push(d);
+            if(d.type==="blockus_duo") duoObserved=true;
+            if(["blockus_tool_use","tool_use"].includes(d.type)){
+              const name=String(d.name||d.tool||"").toLowerCase();
+              if(name.includes("web")) observedEvents.set("web_search",{type:"feature.used",feature:"web_search"});
+              if(name.includes("image")) observedEvents.set("image",{type:"feature.used",feature:"image"});
+              if(name.includes("browser")||name.includes("navigateur")) observedEvents.set("browser",{type:"feature.used",feature:"browser"});
+              if(observedAgents.has(name)) observedEvents.set("agent:"+name,{type:"agent.used",feature:name});
+            }
             if(["blockus_status","blockus_tool_use","tool_use","status"].includes(d.type)){ executionEvents.push(d.message||d.name||d.tool||d.type); updateExecutionView(text,"",executionEvents); }
             if(d.type==="content_block_delta"&&d.delta?.text){ out+=d.delta.text; reply.textContent=out; messages.scrollTop=messages.scrollHeight; }
           }catch(_){}
         }
       }
       if(!out)throw new Error("Réponse vide.");
+      if(duoObserved) observedEvents.set("duo",{type:"feature.used",feature:"duo"});
+      await trackObservedEvents([...observedEvents.values()]);
       history.push({role:"assistant",content:out});
       updateExecutionView(text, out, executionEvents);
       reply.textContent=""; reply.appendChild(renderMessage(out,sources,images));
@@ -312,9 +364,14 @@
   input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,160)+"px"});
 
   $("key-btn").onclick=()=>{ const value=window.prompt("Clé serveur Blockus (facultative selon le déploiement)"); if(value!==null){localStorage.setItem("blockus_cle",value.trim());} };
-  $("mode-account").onclick=()=>{ const name=window.prompt("Nom d’affichage facultatif"); if(name){localStorage.setItem("blockus_demo_account",name);$("account-state").textContent="Compte local · "+name+" · aucun historique";$("mode-account").textContent="Compte local";} };
-  $("account-btn").onclick=()=>{ $("mode-account").scrollIntoView({behavior:"smooth"}); $("mode-account").focus(); };
-  const existing=localStorage.getItem("blockus_demo_account"); if(existing){$("account-state").textContent="Compte local · "+existing+" · aucun historique";$("mode-account").textContent="Compte local";}
+  const openAccount=()=>{ location.href="account.html"; };
+  $("mode-account").onclick=openAccount;
+  $("account-btn").onclick=openAccount;
+  fetch("/api/account").then(async response=>{ if(!response.ok)return null; const data=await response.json(); return data.user; }).then(user=>{
+    if(!user)return;
+    $("account-state").textContent=(user.displayName||user.email)+" · badges actifs";
+    $("mode-account").textContent="Mon compte";
+  }).catch(()=>null);
   setMode("hybrid");
 })();
 </script></body></html>

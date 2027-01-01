@@ -11,4 +11,8 @@ preview_urls = true
 directory = "./web"
 binding = "ASSETS"
 
+[[d1_databases]]
+binding = "DB"
+database_id = "87e74e01-41df-4690-bd3d-894b8fb907fb"
+
 [previews]

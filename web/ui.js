@@ -41,7 +41,21 @@
 
   function footerYear(){ qa("[data-year]").forEach(x=>x.textContent = new Date().getFullYear()); }
 
+  function trackSection(){
+    const path = location.pathname.replace(/\/+$/, "") || "/";
+    const feature = path.endsWith("chat.html") || path.endsWith("/chat") ? "chat"
+      : path.endsWith("info.html") || path.endsWith("/info") ? "info"
+      : path.endsWith("team.html") || path.endsWith("/team") || path.endsWith("team-jd.html") ? "team"
+      : path.endsWith("account.html") || path.endsWith("/account") ? "profile" : null;
+    if(!feature) return;
+    fetch("/api/badge-events", {
+      method: "POST",
+      headers: {"content-type": "application/json"},
+      body: JSON.stringify({type: "section.viewed", feature})
+    }).catch(() => null);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
-    markActiveNav(); reveal(); version(); newsletter(); footerYear();
+    markActiveNav(); reveal(); version(); newsletter(); footerYear(); trackSection();
   });
 })();

@@ -393,6 +393,21 @@
         "web/ui.css"
       ],
       "note": "Interface bêta : affiche les blocs de code réellement générés avec copier/télécharger et garde les détails d’exécution observables fermés par défaut."
+    },
+    "accountsBadges": {
+      "enabled": true,
+      "betaOnly": false,
+      "publishedToAll": true,
+      "publishVia": "panel admin Appl'IA > onglet Merge Push",
+      "files": [
+        "functions/api/",
+        "functions/lib/",
+        "migrations/0001_blockus_accounts_badges.sql",
+        "web/account.html",
+        "web/account.js",
+        "tests/badges.test.mjs"
+      ],
+      "note": "Comptes Cloudflare D1 et 50 badges attribués côté serveur, sans stockage du texte des conversations."
     }
   }
 }
