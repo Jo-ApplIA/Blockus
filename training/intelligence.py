@@ -1,4 +1,4 @@
-"""Runtime intelligence layer for Blockus.
+""""Runtime intelligence layer for Blockus.
 
 Inspired by public ideas from modern open-weight model families: specialized
 routing, verification, tool use, coding focus and multilingual instruction
@@ -41,6 +41,7 @@ _TASK_PATTERNS = {
     ),
 }
 _TASK_PRIORITY = ("code", "math", "factual", "creative")
+_TASK_PRIORITY_INDEX = {task: index for index, task in enumerate(_TASK_PRIORITY)}
 _MAX_ROUTER_TEXT = 4000
 
 
@@ -78,13 +79,16 @@ def detect_model_profile(model_file: str) -> str:
 
 @lru_cache(maxsize=512)
 def _classify_task_cached(value: str) -> str:
+    if not value:
+        return "general"
+
     scores = {task: 0 for task in _TASK_PRIORITY}
     for task in _TASK_PRIORITY:
         for pattern, weight in _TASK_PATTERNS[task]:
             if pattern.search(value):
                 scores[task] += weight
 
-    best_task = max(_TASK_PRIORITY, key=lambda task: (scores[task], -_TASK_PRIORITY.index(task)))
+    best_task = max(_TASK_PRIORITY, key=lambda task: (scores[task], -_TASK_PRIORITY_INDEX[task]))
     return best_task if scores[best_task] else "general"
 
 
