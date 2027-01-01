@@ -25,3 +25,25 @@ def test_cloudflare_pages_wrangler_output_matches_site():
 def test_cloudflare_pages_wrangler_previews_block_is_present():
     wrangler = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[previews]" in wrangler
+
+
+def test_cloudflare_pages_redirects_avoid_pretty_url_loops():
+    redirects = (ROOT / "web" / "_redirects").read_text(encoding="utf-8")
+    for line in redirects.splitlines():
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        source, target = parts[0], parts[1]
+        if not target.endswith(".html"):
+            continue
+        target_name = target.rsplit("/", 1)[-1][:-5]
+        assert source != "/" + target_name, (
+            f"Rewrite en boucle avec les pretty URLs : {line}"
+        )
+
+
+def test_cloudflare_pages_custom_redirects_are_preserved():
+    redirects = (ROOT / "web" / "_redirects").read_text(encoding="utf-8")
+    assert "/equipe /team.html 200" in redirects
+    assert "/equipe/JD /team-jd.html 200" in redirects
+    assert "/promo /promo-blockus-v1.html 200" in redirects
