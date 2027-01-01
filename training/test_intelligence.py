@@ -44,6 +44,12 @@ def test_router_ascii_fast_path_matches_existing_classification():
     assert intelligence.classify_task("write a song") == "creative"
 
 
+def test_empty_router_input_is_fast_and_general():
+    intelligence.classify_task.cache_clear()
+    assert intelligence.classify_task("") == "general"
+    assert intelligence.classify_task.cache_info().currsize == 1
+
+
 def test_beta_gate():
     assert intelligence.enabled(False) is False
     assert intelligence.enabled(True) is True
