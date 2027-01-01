@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compte et badges · Blockus</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<nav class="site-nav">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">B</span><span>Blockus</span></a>
+  <div class="nav-links"><a href="index.html">Accueil</a><a href="chat.html">Chat</a><a href="info.html">Info</a><a href="team.html">Équipe</a><a href="account.html" class="active">Compte</a></div>
+  <a class="nav-action" href="chat.html">Essayer →</a>
+</nav>
+<main class="page">
+  <section class="admin-shell">
+    <div class="container" id="account-root">
+      <div class="page-title"><div class="eyebrow">/account/badges</div><h1>Ton compte Blockus.</h1><p class="lead">Un compte pour conserver ta progression. Les badges récompensent l’exploration, pas le spam.</p></div>
+      <div id="account-message" class="notice" role="status" hidden></div>
+      <div id="auth-view" class="grid-2" hidden>
+        <form id="register-form" class="card auth-form">
+          <h2>Créer un compte</h2>
+          <p class="lead">Ton e-mail sert uniquement à te reconnecter.</p>
+          <label>E-mail<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+          <label>Mot de passe<input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+          <button class="btn primary" type="submit">Créer mon compte</button>
+        </form>
+        <form id="login-form" class="card auth-form">
+          <h2>Se reconnecter</h2>
+          <p class="lead">Retrouve tes badges sur cet appareil.</p>
+          <label>E-mail<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+          <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
+          <button class="btn" type="submit">Se connecter</button>
+        </form>
+      </div>
+      <div id="profile-view" hidden>
+        <div class="grid-2">
+          <form id="profile-form" class="card auth-form">
+            <h2>Mes préférences</h2>
+            <label>Pseudo d’affichage<input name="displayName" maxlength="40" autocomplete="nickname"></label>
+            <label>Langue<select name="language"><option value="fr">Français</option><option value="en">Anglais</option><option value="es">Espagnol</option><option value="de">Allemand</option></select></label>
+            <label class="check-label"><input type="checkbox" name="memoryEnabled"> Autoriser la mémoire locale</label>
+            <label class="check-label"><input type="checkbox" name="styleEnabled"> Autoriser l’adaptation de style</label>
+            <button class="btn primary" type="submit">Enregistrer mes préférences</button>
+          </form>
+          <div class="card">
+            <h2>Explorer pour gagner</h2>
+            <p class="lead">Ces actions sont envoyées seulement après une action réelle de ta part.</p>
+            <div class="hero-actions" style="justify-content:flex-start">
+              <a class="btn" href="chat.html">Ouvrir le chat</a>
+              <button class="btn" id="tutorial-complete" type="button">Terminer le tutoriel</button>
+              <button class="btn" id="share-blockus" type="button">Partager Blockus</button>
+            </div>
+            <button class="btn ghost" id="logout-button" type="button" style="margin-top:18px">Se déconnecter</button>
+          </div>
+        </div>
+        <section class="section tight" aria-labelledby="badges-title">
+          <div class="section-head"><div><div class="eyebrow">Collection</div><h2 id="badges-title">Tes badges</h2></div><p class="lead" id="badge-progress">Chargement…</p></div>
+          <div id="badge-grid" class="badge-grid"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="ui.js"></script>
+<script src="account.js"></script>
+</body>
+</html>

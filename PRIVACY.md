@@ -45,6 +45,12 @@ Ne fournis pas à Blockus de données personnelles inutiles. Pour un mineur, év
 
 Les fonctions de mémoire et de profil de style peuvent être désactivées selon les mécanismes prévus par la version utilisée. Pour une installation locale, les fichiers de données peuvent être gérés directement par l'administrateur de l'installation.
 
+## Comptes et badges
+
+Lorsque la fonctionnalité de comptes est activée, Cloudflare D1 conserve l’adresse e-mail, le hash du mot de passe, le pseudo facultatif, les préférences et la progression des badges. Les jetons de session sont stockés sous forme de hash.
+
+Les événements de badges ne conservent pas le texte des conversations. Ils limitent les informations à un type d’action, une fonctionnalité ou section, un identifiant de session technique et une date. La liaison Synora et l’inscription newsletter ne sont pas simulées : elles nécessitent leur propre intégration vérifiée et leur consentement.
+
 ## Évolution de la politique
 
 Toute modification importante du comportement de collecte ou de conservation doit entraîner une mise à jour de cette page et de sa date de révision.

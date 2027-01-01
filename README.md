@@ -55,6 +55,8 @@ Variables d'environnement à définir dans Cloudflare Pages (production et previ
 - `BLOCKUS_BACKEND_URL` : URL publique du tunnel `blockus-server` ;
 - `BLOCKUS_BACKEND_TOKEN` : clé secrète vérifiée par le serveur local.
 
+Les comptes et badges utilisent la base D1 `blockus-badges` via le binding `DB`. La migration est dans `migrations/0001_blockus_accounts_badges.sql` et la documentation fonctionnelle dans `docs/BADGES.md`.
+
 Le site vitrine reste sur GitHub Pages ([jo-applia.github.io](https://jo-applia.github.io/)) : GitHub garde le code et la vitrine, Cloudflare sert l'application Blockus et son API.
 
 ## Windows
