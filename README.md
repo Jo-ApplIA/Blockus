@@ -70,11 +70,11 @@ Le lanceur :
 
 ## Tests
 
-La CI vérifie notamment que le runtime n'utilise plus `from_pretrained`, qu'aucune URL de modèle Hugging Face n'est appelée par le serveur/launcher, et que la fonctionnalité reste **beta-only**.
+La CI vérifie notamment que le runtime n'utilise plus `from_pretrained`, qu'aucune URL de modèle Hugging Face n'est appelée par le serveur/launcher, et que toutes les fonctionnalités sont déclarées publiques dans `config/features.json`.
 
-## Bêta
+## Publication
 
-Les fonctions expérimentales restent isolées dans les branches `beta/*` et ne sont publiées aux utilisateurs finaux qu'après validation via l'onglet « Merge Push ».
+Les fonctionnalités de Blockus sont disponibles pour tous les utilisateurs (`betaOnly: false`, `publishedToAll: true` dans `config/features.json`). Les changements restent validés par branches et pull requests avant publication.
 
 ## Documentation du projet
 

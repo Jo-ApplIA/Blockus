@@ -13,6 +13,7 @@ on:
       - training/test_duo.py
       - training/test_serve_duo.py
       - training/test_chat_ui.py
+      - training/test_features_public.py
       - training/config.intelligence.v2.yaml
       - data/intelligence_eval_v2.jsonl
       - data/intelligence_sft_v2.jsonl
@@ -61,6 +62,7 @@ on:
       - training/test_duo.py
       - training/test_serve_duo.py
       - training/test_chat_ui.py
+      - training/test_features_public.py
       - training/config.intelligence.v2.yaml
       - data/intelligence_eval_v2.jsonl
       - data/intelligence_sft_v2.jsonl
@@ -108,7 +110,7 @@ jobs:
         run: |
           python -m compileall -q training local
           python -m pip install --disable-pip-version-check pytest
-          pytest -q training/test_agent.py training/test_verification.py training/test_agent_pool.py training/test_duo.py training/test_serve_duo.py training/test_chat_ui.py training/test_cloudflare_pages.py training/test_browser_agent.py training/test_code_coach.py training/test_memoire.py training/test_model_source.py training/test_intelligence.py training/test_user_style.py training/test_prepare_sft.py training/test_intelligence_data.py bench/test_battle.py
+          pytest -q training/test_agent.py training/test_verification.py training/test_agent_pool.py training/test_duo.py training/test_serve_duo.py training/test_chat_ui.py training/test_features_public.py training/test_cloudflare_pages.py training/test_browser_agent.py training/test_code_coach.py training/test_memoire.py training/test_model_source.py training/test_intelligence.py training/test_user_style.py training/test_prepare_sft.py training/test_intelligence_data.py bench/test_battle.py
 
       - name: Installer llama-cpp-python (CPU AVX2, portable) et PyInstaller
         env:

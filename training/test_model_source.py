@@ -15,11 +15,11 @@ def test_windows_launcher_has_no_huggingface_model_url():
     assert "huggingface.co" not in source
 
 
-def test_vendored_model_feature_is_beta_only():
+def test_vendored_model_feature_is_public_for_all():
     features = json.loads((ROOT / "config" / "features.json").read_text(encoding="utf-8"))
     item = features["features"]["githubVendoredModel"]
-    assert item["betaOnly"] is True
-    assert item["publishedToAll"] is False
+    assert item["betaOnly"] is False
+    assert item["publishedToAll"] is True
     assert "modeles/" in item["files"]
 
 

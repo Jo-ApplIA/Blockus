@@ -2,6 +2,7 @@
   "name": "blockus-static-pages",
   "private": true,
   "scripts": {
-    "build": "node scripts/verify-pages-build.mjs"
+    "build": "node scripts/verify-pages-build.mjs",
+    "build:worker": "npx wrangler pages functions build --outdir=./dist/worker/ --compatibility-date=2026-12-23"
   }
 }
