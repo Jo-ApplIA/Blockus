@@ -6,8 +6,8 @@
   "features": {
     "safeSystemPrompt": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "prompts/system.safe.md",
@@ -16,21 +16,21 @@
     },
     "personalityCollegihein": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push"
     },
     "resources20GB": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "file": "config/resources.json"
     },
     "localNoAPI": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "config/model.json",
@@ -40,8 +40,8 @@
     },
     "trainingDatasetV1": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "data/sources.json",
@@ -50,8 +50,8 @@
     },
     "trainingRun2": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "data/persona_examples.json",
@@ -66,8 +66,8 @@
     },
     "imageGenerationLocal": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "config/images.json",
@@ -79,8 +79,8 @@
     },
     "serveurAnthropicLocal": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/serve_local.py",
@@ -92,16 +92,16 @@
     },
     "traceActiviteChat": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [],
       "note": "Côté Appl'IA (repo applia) : le chat affiche ce que Blockus fait en direct — 🧠 réflexion, 🔧 outils, 💾 mise à jour de la mémoire. Événements NDJSON : status, tool_use, memory_saved."
     },
     "modeAgentBlockus": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/agent.py",
@@ -113,8 +113,8 @@
     },
     "studentFirstHomeworkCoach": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/garde_securite.py",
@@ -127,8 +127,8 @@
     },
     "githubHomeworkAnticheat": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/github_anticheat.py",
@@ -141,8 +141,8 @@
     },
     "virtualMillionAgentPopulation": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/agent_pool.py",
@@ -155,8 +155,8 @@
     },
     "assistantIAPrompt": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "prompts/system.assistant.md",
@@ -167,8 +167,8 @@
     },
     "responderVerifier": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/verification.py",
@@ -180,8 +180,8 @@
     },
     "webSearchGratuite": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/agent.py",
@@ -192,8 +192,8 @@
     },
     "battleBenchmark": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "bench/battle_cases.json",
@@ -205,8 +205,8 @@
     },
     "browserAgent": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/browser_agent.py",
@@ -219,8 +219,8 @@
     },
     "codeAcademy": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "data/coding_curriculum.json",
@@ -244,8 +244,8 @@
     },
     "smartAgentSelection": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/agent_pool.py",
@@ -255,8 +255,8 @@
     },
     "memoireVectorielle": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/memoire.py",
@@ -267,8 +267,8 @@
     },
     "githubVendoredModel": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         ".gitattributes",
@@ -283,8 +283,8 @@
     },
     "intelligenceCore": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "config/intelligence.json",
@@ -306,8 +306,8 @@
     },
     "userStyleAdaptation": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/user_style.py",
@@ -355,8 +355,8 @@
     },
     "duoVerification": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "training/duo.py",
@@ -385,8 +385,8 @@
     },
     "executionCodeInspector": {
       "enabled": true,
-      "betaOnly": true,
-      "publishedToAll": false,
+      "betaOnly": false,
+      "publishedToAll": true,
       "publishVia": "panel admin Appl'IA > onglet Merge Push",
       "files": [
         "web/chat.html",

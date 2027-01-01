@@ -17,9 +17,9 @@ def test_cloudflare_pages_output_is_present():
     assert (output / "index.html").is_file()
 
 
-def test_cloudflare_pages_wrangler_output_matches_site():
+def test_cloudflare_pages_wrangler_assets_directory_matches_site():
     wrangler = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
-    assert 'pages_build_output_dir = "./web"' in wrangler
+    assert 'directory = "./web"' in wrangler
 
 
 def test_cloudflare_pages_wrangler_previews_block_is_present():
@@ -47,3 +47,15 @@ def test_cloudflare_pages_custom_redirects_are_preserved():
     assert "/equipe /team.html 200" in redirects
     assert "/equipe/JD /team-jd.html 200" in redirects
     assert "/promo /promo-blockus-v1.html 200" in redirects
+
+
+def test_cloudflare_pages_workers_build_contract():
+    wrangler = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
+    assert 'main = "./dist/worker/index.js"' in wrangler
+    assert 'directory = "./web"' in wrangler
+    assert 'binding = "ASSETS"' in wrangler
+    package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    assert package["scripts"]["build:worker"] == (
+        "npx wrangler pages functions build --outdir=./dist/worker/ "
+        "--compatibility-date=2026-12-23"
+    )

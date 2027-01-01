@@ -1,7 +1,14 @@
-# Blockus — Cloudflare Pages
-# Le dépôt reste la source de vérité ; Cloudflare ne publie que ./web.
+# Blockus — Cloudflare Pages + Workers Builds
+# Le dossier de sortie Pages « web » est configuré dans le dashboard Cloudflare.
+# Les assets Workers et les Functions compilées sont aussi dans ./web et ./dist/worker.
 name = "blockus"
-pages_build_output_dir = "./web"
 compatibility_date = "2026-12-23"
+main = "./dist/worker/index.js"
+upload_source_maps = true
+preview_urls = true
+
+[assets]
+directory = "./web"
+binding = "ASSETS"
 
 [previews]

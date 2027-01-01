@@ -30,9 +30,9 @@ def test_execution_ui_disclaims_private_reasoning():
     assert "Aucune pensée privée du modèle" in html
 
 
-def test_feature_stays_beta_only():
+def test_feature_is_public_for_all():
     data = json.loads(FEATURES.read_text(encoding="utf-8"))
     feature = data["features"]["executionCodeInspector"]
-    assert feature["betaOnly"] is True
-    assert feature["publishedToAll"] is False
+    assert feature["betaOnly"] is False
+    assert feature["publishedToAll"] is True
     assert CSS.exists()
